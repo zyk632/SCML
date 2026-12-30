@@ -1,0 +1,59 @@
+{
+  "data_dir": "C:\\Users\\user\\Desktop\\scml\\experiments\\real_smoke_data",
+  "llm_model": "deepseek-flash",
+  "embed_model": "BAAI/bge-small-zh-v1.5",
+  "cards": [
+    {
+      "scene": null,
+      "action": "不直接开算，先把式子化简、约掉可约的部分，再进入计算。",
+      "result": "原本卡壳的题目变得顺畅，能顺利求出结果。",
+      "principle": "化繁为简",
+      "domain": null,
+      "type": null,
+      "source_refs": [
+        "m1",
+        "m2"
+      ]
+    }
+  ],
+  "extract_stats": {
+    "called_llm": true,
+    "cache_hit": false,
+    "parsed": 1,
+    "degraded": false,
+    "reason": "",
+    "normalized": [
+      "化繁为简"
+    ],
+    "new_principles": [
+      "化繁为简"
+    ]
+  },
+  "extract_seconds": 26.29,
+  "answer": {
+    "reply": "（我在这件事上记得不清楚，下面是推测）\n0/0 型卡住的根本原因，通常不是手法不会，而是没搞清一句话：**分子分母同时趋于 0，说明它俩藏着公共的\"零因子\"，你要做的是把它挖出来约掉，或者用等价量替换掉。**\n\n按这个思路，处理顺序可以这样排：\n\n**1. 先看能不能因式分解**\n多项式型的，直接分解约掉。\n比如 (x²−1)/(x−1)，x→1，分解成 (x−1)(x+1)/(x−1) = 2。这题用洛必达也行，但分解更稳、更快。\n\n**2. 有根号就有理化**\n√(1+x)−1 这种，分子分母同乘共轭式。\n√(1+x)−1)/x，乘 (√(1+x)+1)，得 x/(x(√(1+x)+1)) → 1/2。\n\n**3. 三角/指对，优先等价无穷小**\nx→0 时常用的一批值得背熟：\n- sin x ~ x，tan x ~ x，arcsin x ~ x，arctan x ~ x\n- 1−cos x ~ x²/2\n- ln(1+x) ~ x，eˣ−1 ~ x\n- (1+x)^a − 1 ~ ax\n\n这些一换，很多时候一步就出结果，比洛必达省事得多。\n\n**4. 等价无穷小不好用，就上泰勒**\n加减法里等价替换容易出错，这时候展开到足够阶数最保险。\n比如 (x − sin x)/x³，直接展开 sin x = x − x³/6 + ...，答案 1/6。\n\n**5. 以上都不灵，或者求导明显简单，才用洛必达**\n洛必达不是首选，是兜底。而且要注意：\n- 只有 0/0 或 ∞/∞ 才能用；\n- 求导后的极限要存在（不存在不代表原极限不存在）；\n- 别陷入\"越求导越复杂\"的循环，那说明该换方法了。\n\n**6. 结构乱就换元**\n比如含 √x 的，令 t = √x，把式子变干净再判断。\n\n---\n\n你\"老是卡住\"的具体症状，大概是这两种之一：\n\n- **在硬洛必达**：越导越乱，说明该回去做分解或等价替换；\n- **看不出有因子可约**：那就先别急着算，盯一眼分子分母在 x→a 时各自的\"零点\"是什么，脑子里先猜一下公共因子长什么样。\n\n如果你把某几道具体卡住的题发我，我可以直接指是哪一步的思路没接上——那样比讲方法更管用。",
+    "hits": [],
+    "metrics": {
+      "retrieval_ms": 30.31,
+      "top1_score": 0.0,
+      "topk_mean_score": 0.0,
+      "query_domain": "study",
+      "gate_applied": true,
+      "source_layer": "log",
+      "drilldown": false,
+      "condensed_candidates": 0,
+      "hits_count": 0,
+      "score_spread": 0.0,
+      "mean_relevance": 0.0,
+      "mean_recency": 0.0,
+      "mean_importance": 0.0,
+      "latency_ms": 9148.59,
+      "llm_calls": 1,
+      "cache_hit_tokens": 0,
+      "cache_miss_tokens": 178,
+      "cache_hit_rate": 0.0,
+      "llm_backend": "deepseek",
+      "total_ms": 26223.89
+    }
+  }
+}

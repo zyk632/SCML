@@ -1,0 +1,31 @@
+# 统一换行符：代码/文档在仓库里用 LF，Windows 启动脚本用 CRLF。
+# 这样 diff 不会被 CRLF/LF 噪声淹没，也不会把 .bat 改成 LF 后在 cmd 里出问题。
+* text=auto
+
+*.py text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+*.jsonl text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.toml text eol=lf
+*.txt text eol=lf
+*.sql text eol=lf
+*.html text eol=lf
+*.css text eol=lf
+*.js text eol=lf
+*.ts text eol=lf
+
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.zip binary
+*.db binary
+*.db-wal binary
+*.db-shm binary

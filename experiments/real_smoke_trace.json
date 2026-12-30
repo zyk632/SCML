@@ -1,0 +1,146 @@
+{
+  "scenarios": [
+    {
+      "n": 1,
+      "title": "已知别名映射",
+      "seconds": 1.34,
+      "stats": {
+        "called_llm": true,
+        "cache_hit": false,
+        "parsed": 1,
+        "degraded": false,
+        "reason": "",
+        "normalized": [
+          "分而治之"
+        ],
+        "new_principles": []
+      },
+      "cards": [
+        {
+          "scenario": "背专业课内容时，整章硬啃容易量大、心理压力大、容易放弃。",
+          "action": "把整章拆成若干小块，一块一块分别解决。",
+          "result": "每块都有进展，单日复习量看起来变小，心理压力减轻，也不容易放弃。",
+          "principle": "分而治之",
+          "source_refs": [
+            "s1m1"
+          ]
+        }
+      ]
+    },
+    {
+      "n": 2,
+      "title": "未知原理进候选",
+      "seconds": 4.73,
+      "stats": {
+        "called_llm": true,
+        "cache_hit": false,
+        "parsed": 1,
+        "degraded": false,
+        "reason": "",
+        "normalized": [
+          "化抽象为具象"
+        ],
+        "new_principles": [
+          "化抽象为具象"
+        ]
+      },
+      "cards": [
+        {
+          "principle": "化抽象为具象",
+          "scenario": "解几何题时条件多、关系藏而不显，初学者容易盯着文字空想；同类困境也出现在代数题上。"
+        }
+      ]
+    },
+    {
+      "n": 3,
+      "title": "L2 真被主路径使用",
+      "condensed_id": "c41fa509-c39e-4210-bf4f-10f7aed4decb",
+      "metrics": {
+        "retrieval_ms": 14.7,
+        "top1_score": 0.391979,
+        "topk_mean_score": 0.391979,
+        "query_domain": "other",
+        "gate_applied": true,
+        "source_layer": "condensed",
+        "drilldown": false,
+        "principle": "化繁为简",
+        "condensed_candidates": 1,
+        "hits_count": 1,
+        "score_spread": 0.0,
+        "mean_relevance": 0.653299,
+        "mean_recency": 1.0,
+        "mean_importance": 0.5,
+        "latency_ms": 4123.9,
+        "llm_calls": 1,
+        "cache_hit_tokens": 128,
+        "cache_miss_tokens": 160,
+        "cache_hit_rate": 0.4444,
+        "llm_backend": "deepseek",
+        "total_ms": 4161.15
+      },
+      "hits": [
+        {
+          "content": "极限题卡住时，先把式子化简、约掉可约部分再代入计算",
+          "score": 0.39197928345362354
+        }
+      ],
+      "reply": "（以下回答基于既往经验，可能不完整）\n你说的这个「先化简、约掉可约部分再代入」，其实正是 0/0 型最先该试的一步——你之前卡住的时候就总结过这条。剩下的常见套路按顺序大致是：\n\n1. **因式分解，约掉零因子**（你记忆里那条）。\n   比如 (x²−1)/(x−1)，x→1 时约掉 x−1，剩 x+1，代入得 2。\n\n2. **有理化**，式子里带根号时用。\n   比如 (√(x+1)−1)/x，分子分母同乘 √(x+1)+1，约掉 x 后得 1/2。\n\n3. **等价无穷小替换**，乘除结构里最好用。\n   sin x ~ x、tan x ~ x、1−cos x ~ x²/2、ln(1+x) ~ x、eˣ−1 ~ x。\n   注意：只在乘除里换，加减里换容易出错。\n\n4. **洛必达法则**，0/0 或 ∞/∞ 都可以，分子分母分别求导再取极限。\n   用之前确认确实还是 0/0，别求导完忘了再判一次型。\n\n5. **泰勒展开**，洛必达求导越求越乱、或者有加减抵消时更稳。\n\n一个实用的顺序是：**先看能不能约/有理化 → 再看等价无穷小 → 不行再洛必达或泰勒**。前面能化简就"
+    },
+    {
+      "n": 4,
+      "title": "下钻 L0",
+      "metrics": {
+        "retrieval_ms": 26.14,
+        "top1_score": 0.647203,
+        "topk_mean_score": 0.647203,
+        "query_domain": "study",
+        "gate_applied": true,
+        "source_layer": "log",
+        "drilldown": true,
+        "condensed_candidates": 0,
+        "hits_count": 1,
+        "score_spread": 0.0,
+        "mean_relevance": 0.650847,
+        "mean_recency": 1.0,
+        "mean_importance": 0.1089,
+        "latency_ms": 1373.4,
+        "llm_calls": 1,
+        "cache_hit_tokens": 128,
+        "cache_miss_tokens": 159,
+        "cache_hit_rate": 0.446,
+        "llm_backend": "deepseek",
+        "total_ms": 1417.06
+      },
+      "hits": [
+        {
+          "content": "我线性代数里特征值那章学得最差，每次算特征向量都出错",
+          "score": 0.6472032651500742
+        }
+      ],
+      "reply": "（以下回答基于既往经验，可能不完整）\n你之前跟我提过，线性代数里特征值那一章是你学得最差的，具体表现是每次算特征向量都容易出错。\n\n所以如果按你自己说过的来判断，薄弱点就在**特征值与特征向量**这一块，尤其是特征向量的计算环节。\n\n需要的话我可以帮你梳理一下特征向量的标准求解步骤，或者分析一下常见的出错点。"
+    },
+    {
+      "n": 5,
+      "title": "巩固幂等",
+      "seconds": 8.88,
+      "report": {
+        "segments": 2,
+        "cards": 2,
+        "marked": 4,
+        "errors": [],
+        "candidates_created": 1
+      },
+      "l2_after_replay": 0,
+      "candidates": {
+        "pending": 1,
+        "approved": 0,
+        "rejected": 0
+      }
+    }
+  ],
+  "started_at": "2026-10-17T01:33:56",
+  "passed": 19,
+  "failed": 0,
+  "failures": [],
+  "finished_at": "2026-10-17T01:34:47"
+}

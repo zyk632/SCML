@@ -1,0 +1,4 @@
+node_modules/
+# dist/ 故意不忽略：管理台要跟着仓库走，否则拉下来还要先 npm run build
+.vite/
+*.local

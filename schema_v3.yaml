@@ -1,0 +1,903 @@
+# =============================================================================
+# 情绪与动作本体：唯一机器可读定义（emotion_policy_v3）
+# =============================================================================
+#
+# 谁读这个文件
+#   tools/coverage_audit.py · tools/apply_labels.py · 控制台 · 文档表格生成
+#   · 将来的 agent/mood.py / agent/acting.py / 训练脚本
+#   —— 全部从这里读，**不许再各维护一套常量**（交接坑 #10）。
+#
+# 依据
+#   docs/记录/决策记录.md 第九十一节（九项裁定 + 十三处讨论修正）
+#   docs/交接/交接_2026-11-09.md 第二、三节
+#
+# 三条读法约定
+#   1. samples 是 2026-11-09 按 data/audit/coverage_200.tsv 实测的条数；
+#   2. evaluable = samples >= 5 —— **不进指标**的类，报 metric 时必须显式排除，
+#      否则 macro-F1 会被零样本类打成 0，看起来像模型坏了；
+#   3. trainable 是**头级别**的（整个 softmax 进不进 loss）；
+#      类级别只决定"评估时不统计"，不决定"能不能被输出"——
+#      规则与别名产出的值必须留在输出空间里，否则规则选不中它。
+#
+# 改了这里要同步改：docs/设计/情绪系统_2026-11-08/04_标注规范_rubric_v2.md（→ v3）
+# =============================================================================
+
+schema_version: emotion_policy_v3
+updated_at: "2026-11-09"
+persona_id: blue_fish_tsundere_v1
+status: frozen          # frozen = 可以写代码；任何改动 bump schema_version
+
+# -----------------------------------------------------------------------------
+# 行为轴（实质动作）：这条消息**必须完成**的那个动作
+# -----------------------------------------------------------------------------
+acts:
+  trainable: true       # 7 类 softmax
+  nullable: false
+  values:
+    - {id: answer,  label: 回答, samples: 39, evaluable: true}
+    - {id: state,   label: 陈述, samples: 83, evaluable: true}
+    - {id: ask,     label: 提问, samples: 38, evaluable: true}
+    - {id: scold,   label: 骂,   samples: 36, evaluable: true}
+    - {id: refuse,  label: 拒绝, samples: 1,  evaluable: false}
+    - {id: close,   label: 收尾, samples: 0,  evaluable: false}
+    - {id: deflect, label: 岔开, samples: 0,  evaluable: false}
+  notes:
+    - 骂 只覆盖"嘴硬/贫嘴/干损"，**不包含真攻击**；真攻击走 boundary，不进训练
+    - 收尾/岔开/拒绝 零样本 → v1 只能由规则产出（P2 补 ≥5 条才转 evaluable）
+
+# -----------------------------------------------------------------------------
+# 前置添头：实质动作之前那半句可选的"反应"（先损后答、先顶再问）
+#   200 条里 23 条（11.5%）是这种复合结构；不给它位置，标注就前后不一致
+#   —— 这是"完全一致 57%"的主要来源
+# -----------------------------------------------------------------------------
+preface_act:
+  trainable: false      # v1 由规则生成
+  nullable: true
+  values: [scold, state, ask]     # 只允许这三种当"添头"
+  forbidden: [answer, refuse, close, deflect]   # 这些是实质动作，不能当添头
+  notes:
+    - "act=提问 + preface_act=骂 ⇒ 先顶一句再问"
+    - 只有 act 与 preface_act 的**主次**之分（act 是不能不做的那个）
+
+# -----------------------------------------------------------------------------
+# 表达姿态（色彩）
+# -----------------------------------------------------------------------------
+stances:
+  trainable: true       # 11 类 softmax
+  nullable: false       # 平淡 是合法取值，**不用 NONE**
+  values:
+    - {id: plain,      label: 平淡,     samples: 86, evaluable: true}
+    - {id: joy,        label: 喜,       samples: 43, evaluable: true}
+    - {id: scorn,      label: 轻蔑,     samples: 0,  evaluable: false}
+    - {id: solace,     label: 慰藉,     samples: 0,  evaluable: false}
+    - {id: anger,      label: 怒,       samples: 0,  evaluable: false, legal_sources: [harm_to_weaker, insult_ability]}
+    - {id: sorrow,     label: 哀,       samples: 11, evaluable: true}
+    - {id: fear,       label: 惧,       samples: 0,  evaluable: false}
+    - {id: curious,    label: 好奇,     samples: 31, evaluable: true}
+    - {id: puzzled,    label: 疑惑,     samples: 5,  evaluable: true}
+    - {id: shy,        label: 害羞,     samples: 21, evaluable: true}
+    - {id: apologetic, label: 过意不去, samples: 0,  evaluable: false}
+  notes:
+    - 轻蔑 = 看不起某个**说法/做法**；落点以第三方为主（用户分享蠢人坏事时是同盟）
+    - 慰藉 = 自己**收到**关心后软下来；默认落在次姿态（傲娇先硬后软）
+    - 贬低人本身 **不是** 色彩问题，是越界 → 走 boundary
+
+# -----------------------------------------------------------------------------
+# 次姿态：同一轮里的第二层色彩
+# -----------------------------------------------------------------------------
+second_stance:
+  trainable: false
+  nullable: true
+  values: same_as_stances        # 11 类 + 空
+  notes:
+    - 空的次姿态 = "没有第二层"，语义上等同 plain，**不要另立 NONE**
+    - 只在次姿态位置允许空；主姿态位置不许拿空表达"我不知道"
+    - P2 必标（慰藉 / 过意不去 就藏在这一层）
+
+# -----------------------------------------------------------------------------
+# 强度
+# -----------------------------------------------------------------------------
+intensities:
+  trainable: true       # 2 类 softmax，但只在 stance != plain 时算 loss
+  values:
+    - {id: light,  label: 轻, samples: 108, evaluable: true}
+    - {id: medium, label: 中, samples: 3,   evaluable: false}
+  default: light
+  nullable_when: {stance: plain}   # 平淡 → level = null，**不是 light**
+  deferred:                         # 有名字、有位置，但禁止标注与训练
+    - {id: strong, label: 强, reason: "0/111 条样本；写了就永远预测不到，还会稀释'中'"}
+  notes:
+    - 现有 3 条"中"全是喜 → "中"目前只在喜上被校准过
+
+# -----------------------------------------------------------------------------
+# 长度（应答策略，不是情绪）
+# -----------------------------------------------------------------------------
+verbosity:
+  trainable: false      # 8 : 189 严重不均衡，v1 由长度上限与应答策略决定
+  values: [brief, normal]
+  notes: ["原行为轴里的 `短应` 移到这里（8 条）"]
+
+# -----------------------------------------------------------------------------
+# 落点：这句话是对谁说的 —— **一等字段，必填**
+#   它同时决定三件事：强度上限 / 是同盟还是攻击 / 是否越界
+# -----------------------------------------------------------------------------
+targets:
+  trainable: false      # v1 由规则填
+  required: true
+  values: [user, third_party, claim, self]
+
+# -----------------------------------------------------------------------------
+# 硬约束（校验器按这一段实现，不可由模型覆盖）
+# -----------------------------------------------------------------------------
+constraints:
+  zero_center_at_baseline: true    # ★ 唯一入口是 (x - b)：全中性时输入向量 = 0
+  neutral_effect: 0.0              # x=b ⇒ 该维度贡献 0（替代旧的"倍率必须等于 1"）
+  input_clamp: [-1.0, 1.0]         # 零中心后的输入范围
+  base_zero_means: mask            # 基础分 0 = 这轮不允许，不是"乘没了"
+  plain_has_no_level: true
+  level_ceiling_by_target:         # 强度上限按落点分档
+    user: light
+    third_party: medium
+    claim: medium
+    self: medium
+  medium_allowed_stances: [joy, sorrow, shy, scorn]
+  anger_max_level: light           # 怒 无论 target 一律轻
+  scold_medium_requires_target_not_user: true
+  alias_must_not_inject_extra_stance: true   # 别名不许偷偷加第二个色彩（炸毛=害羞70怒30 的事故）
+  banter_gate:                     # 贫嘴是闸门（mask），不是降分
+    banter_permission_min: 1
+    boundary_allow_banter: true
+  determinism: "动作选择 argmax（不采样）；状态更新与每轮噪声必须 seeded + 记台账"
+  legacy_note: |
+    旧的 1+k(x-b) 连乘已经废掉，它是**线性头的一阶展开**：
+        Π(1 + k_i·d_i) ≈ exp(Σ k_i·d_i)
+    也就是说"乘区"= 权重手填的线性 logit 模型。改写成线性头之后，
+    手填权重等价于现在的倍率，拟合权重就是训练完成 —— 结构不用改。
+
+# -----------------------------------------------------------------------------
+# 别名：只允许"词 → 一个完整组合"，且组合里不许出现第二个色彩
+# -----------------------------------------------------------------------------
+aliases:
+  mouth_hard: {label: 嘴硬, act: state,  stance: shy,    level: light}
+  dry_jab:    {label: 干损, act: scold,  stance: scorn,  level: light}
+  funny:      {label: 好笑, act: scold,  stance: scorn,  level: light}
+  act_cute:   {label: 撒娇, act: scold,  stance: joy,    level: light}
+  resentful:  {label: 幽怨, act: scold,  stance: sorrow, level: light}
+removed_aliases:                   # 不许恢复：它们会注入两个色彩或权重
+  - {label: 炸毛, was: "骂 + 怒70害羞30", reason: "等于每次嘴硬都偷偷加怒"}
+  - {label: 羞怒, was: "骂 + 害羞50怒50", reason: 同上}
+  - {label: 傲娇, was: "骂 + 害羞",      reason: "与'贫嘴=骂+喜'冲突"}
+
+# -----------------------------------------------------------------------------
+# 已废弃的取值与迁移规则（数据清理按这一段做）
+# -----------------------------------------------------------------------------
+deprecated:
+  - {value: 短应, axis: act, migrate_to: "verbosity=brief，act 按「用户那句是不是在问」重判", rows: 0}
+  - {value: NONE, axis: act, migrate_to: "`[弃]` 行已删；idx 10 已重判为提问", rows: 0}
+  - {value: weights, axis: column, migrate_to: "用 preface_act + second_stance 表达顺序，不写百分比", rows: 0}
+data_cleanup:
+  status: done                     # 2026-11-09 已执行，下面的行号是**历史记录**
+  dropped_rows: [34, 55, 176]      # `[弃]`：系统元信息 / 机器人的拒答文案
+  relabeled: {10: "NONE → 提问（平淡）"}   # 被错标成 NONE，其实有明确该有的回法
+  rejudged_short_reply: 8          # `短应` → verbosity=brief，act 重判（7 陈述 + 1 回答）
+
+# -----------------------------------------------------------------------------
+# 心情状态（两根轴，不是一根带符号的轴）
+# -----------------------------------------------------------------------------
+mood:
+  axes:
+    positive:
+      range: [0.0, 1.0]
+      baseline: 0.5
+      ownership: global            # 好消息共享：她今天心情好，跟谁聊都高兴
+    negative:
+      range: [0.0, 1.0]
+      baseline: 0.5
+      ownership: per_user          # 火气只对当事人：不迁怒、不泄漏别人的互动
+  clamp: [0.1, 0.9]                # 到不了 0 和 1
+  baseline_fixed: true             # 基线固定 0.5，不按人格调（性格只走倍率 k，避免双重计数）
+  decay:
+    formula: "b + (x-b) * exp(-dt_turns/9.49) * exp(-dt_hours/24.5)"
+    turn_tau: 9.49                 # 等价"每聊一轮回 10%"
+    hour_tau: 24.5                 # 等价"每小时回 4%"（= 0.5^(h/17)）
+    turns_count_only_user: true
+    reset_after_hours: 168         # > 7 天直接归 0.5
+  update:
+    max_abs_delta: 0.4             # 单次事件硬上限
+    resistance: true               # x += Δ*(1-|x-b|/0.4)，越接近上限越推不动
+  event_weights:                   # 事件强度是"客观有多好/多糟"，与谁说的无关
+    note: "强度归事件，谁说的归在乎程度（见 relation.recent_warmth）"
+
+# -----------------------------------------------------------------------------
+# 关系（四个量，全部 per-user；人格基线属机器人本身）
+# -----------------------------------------------------------------------------
+relations:
+  familiarity:
+    formula: "n / (n + 150)"
+    range: [0.0, 1.0]
+    gates_banter: false            # 聊得多 ≠ 可以互损
+    affects: tone_warmth
+    monotonic: true                # ★ 只升不降：熟悉是历史量，不该被单事件改
+    notes: ["'变生分'由 affinity 下降表达，不要给 familiarity 开后门"]
+  banter_permission:
+    range: [0, 3]
+    default: 0
+    positive_evidence_delta: 1     # 主动接梗 / 轻损后继续玩 / 明确说喜欢
+    negative_evidence_delta: -2    # "别闹 / 好假 / 别这么说"
+    floor: 0
+    decay_half_life_days: 90       # 否则一次接梗会让她十年后还在损人
+    gates_banter: true
+  recent_warmth:
+    range: [0.0, 1.0]
+    ema_half_life_turns: 20
+    ema_half_life_hours: 48
+    gates_banter: false
+    affects: tone_softness
+    notes: ["天级：管'这阵子气氛怎么样'，一次吵架就能砸下去"]
+  affinity:
+    # ★ 2026-11-09（用户提出）：漏桶，不是 EMA —— "每天随机掉一些，回复几次就回正"
+    # ★ 数值只有一处定义：范围在 state_vector，方向与幅度在 event_effects
+    baseline: 0.6                  # 显示 60：自己家的 bot，起点略高于中性
+    display_scale: 100
+    bounds_ref: state_vector.dims[affinity]
+    magnitude_ref: event_effects    # daily_drift 漏、事件涨，都在那里
+    daily_cap_events: 5            # 防刷：每天最多计 5 次正面事件
+    positive_events: [teased_playfully, praised_sincerely, cared_about, shared_something]
+    negative_events_require_explicit: ["别闹", "好假", "你真烦", "别这么说"]
+    resistance_near_cap: true      # 越接近满越难涨
+    affects:                       # 管"愿不愿意为他多做一点"
+      - proactive_care             # 主动关心
+      - memory_detail_recall       # 记住细节
+      - tolerance                  # 容忍度
+      - engage_willingness         # 接梗/多聊的意愿
+    notes:
+      - 与 recent_warmth 分开：一次吵架能砸温度，但不该砸好感
+      - 好感高的人吵完架更容易和好（affinity 参与"修复速度"）
+      - ★ 涨好感**不改本轮姿态**：用户调戏她 → affinity+2，但这轮仍是 骂+害羞
+        （嘴上不服、人没走开，这正是"嘴上损、行动在意"）
+      - ★ 涨价门槛低、掉价门槛高：误判成"调戏"只多 1~3 分；
+        误判成"贬低"会掉分还可能触发边界 —— 所以掉分必须有明确证据
+  boundary:
+    # 不是枚举，是每条敏感话题一条记录（三层性质不同，见下）
+    sensitivity_values: [none, tender, forbidden_proactive]
+    fields: [topic_key, sensitivity, allow_reply, allow_proactive, allow_banter,
+             hold_while, expires_turn, source_refs]
+    allow_reply_default: true      # 禁的是"主动提"，不是"回答问题"
+    retrieval_weight: {tender: 0.3, forbidden_proactive: 0.0}
+    global_hold:                   # "气头上别提"是全局条件，不是话题属性
+      set_when_negative_above: 0.6
+      release_when_negative_below: 0.35
+    unlock_scope: session          # 用户自己提过 → 本次会话内可继续聊，会话结束收回
+    no_banter_cooldown: {turns: 10, hours: 24}
+    notes:
+      - 三层分别是：永久不该主动提（亲人离世）/ 现在不适合提（气头上）/ 不许开玩笑（别闹）
+      - 降权落在检索打分层，不在提示词里
+      - no_topic 必须带 topic_key；缺 topic_key 视为非法标注
+
+# -----------------------------------------------------------------------------
+# 打分：分制、中性点、以及"一个变量只能进一层"
+# -----------------------------------------------------------------------------
+scoring:
+  storage_range: [0.0, 1.0]          # 内部统一小数
+  display_scale: 100                 # 展示 ×100（控制台/日志给人看的是 0-100）
+  unit_scale: 100                    # ★ 事件幅度用"分"写，加载时 ÷100 转成状态单位
+  default_display:                   # 每个变量自己的起点（分）
+    affinity: 60
+    recent_warmth: 50
+    familiarity: 0
+    mood.positive: 50
+    mood.negative: 50
+  neutral_point: per_variable_baseline   # ★ 默认值 ≠ 中性点
+  softmax_insensitive_to_scale: true     # softmax(a·x)/T ≡ softmax(x)/(T/a)：分制不影响归一化
+  sanity:                            # 幅度上限：单次事件不许把一根轴推过半个量程
+    max_delta_over_span: 0.5
+    note: "收口审查发现的问题：单位混用时 Δ/span 达到 2.5~6.9 倍，等于一次事件顶满整根轴"
+  notes:
+    - 归一化只做在**模型输入**（用训练集统计量 z-score）；
+      规则层、日志、控制台保留绝对量，否则"基础分 2.0"这种就没法审计了
+    - softmax 只在乎分数差，不在乎绝对尺度（放大 100 倍 ≡ 温度除以 100）
+
+# -----------------------------------------------------------------------------
+# 状态向量：状态是**一个向量**，不是几个标量
+#   每个维度只填参数、不写分支；更新统一走
+#       x ← clamp(x + Δ_event + Δ_decay + ε, low, high)
+#   喂给决策层的是零中心值 (x - baseline)：全中性时向量 = 0，行为不变
+# -----------------------------------------------------------------------------
+state_vector:
+  centering: "x - baseline"
+  update_form: "x ← clamp(x + s(event) · m(class) + ε, low, high)"
+  randomizability:                 # ★ 2026-11-09：除冻结与 mask 外，都能被分布修改
+    rule: |
+      每一个非冻结维度的更新幅度都来自分布 —— 结构上无条件成立。
+      计数量用**退化分布**（单点整数），连续量用区间分布；两者走同一套更新代码。
+    frozen:                        # 不在向量里，走 governor，连分布都没有
+      - {id: persona_k,             why: "人格倍率"}
+      - {id: situational_base_table, why: "情境基础分表"}
+      - {id: trigger_weight,        why: "雷点权重"}
+    never_random:                  # 在向量里，但没有随机项（理由都是"随机化会变 bug"）
+      - {id: user_distress,      why: "mask 随机化 = 安全漏洞（她有时候忽略你的低落）"}
+      - {id: group_chat,         why: "同上：群里撒娇不该是随机的"}
+      - {id: late_night,         why: "派生自时钟，随机化等于时钟不准"}
+      - {id: consecutive_banter, why: "派生自动作历史，随机化等于历史记错"}
+    degenerate_allowed: [banter_permission, familiarity]   # 计数：分布退化为单点整数
+  dims:
+    - {id: mood.positive,        low: 0.1, high: 0.9, baseline: 0.5,  update: event_and_decay, per: global,     noise: false, owner: ai_adaptive}
+    - {id: mood.negative,        low: 0.1, high: 0.9, baseline: 0.5,  update: event_and_decay, per: per_user,   noise: false, owner: ai_adaptive}
+    - {id: recent_warmth,        low: 0.0, high: 1.0, baseline: 0.5,  update: ema,             per: per_user,   noise: false, owner: ai_adaptive}
+    - {id: affinity,             low: 0.35, high: 1.0, baseline: 0.6, update: leaky_bucket,    per: per_user,   noise: true,  owner: ai_adaptive}
+    - {id: banter_permission,    low: 0.0, high: 3.0, baseline: 0.0,  update: evidence_ledger, per: per_user,   noise: false, owner: ai_adaptive}
+    - {id: familiarity,          low: 0.0, high: 1.0, baseline: 0.0,  update: monotonic_count, per: per_user,   noise: false, owner: ai_adaptive}
+    - {id: late_night,           low: 0.0, high: 1.0, baseline: 0.0,  update: clock,           per: per_turn,   noise: false, owner: derived}
+    - {id: consecutive_banter,   low: 0.0, high: 3.0, baseline: 0.0,  update: action_history,  per: per_user,   noise: false, owner: derived}
+    - {id: user_distress,        low: 0.0, high: 1.0, baseline: 0.0,  update: event_flag,      per: per_turn,   noise: false, owner: derived, mask: true}
+    - {id: group_chat,           low: 0.0, high: 1.0, baseline: 0.0,  update: channel_flag,    per: per_turn,   noise: false, owner: derived, mask: true}
+  notes:
+    - 边界（boundary.*）不在这里：它是**规则表**不是连续量，直接进 constraint 块
+    - mask 维度照样进向量（决策层看得见），但同时强制 forbid，不能被权重抵消
+
+# -----------------------------------------------------------------------------
+# 偏移从哪来：方向由行为，幅度由随机（2026-11-09 用户澄清）
+#   Δ = s(事件) × m(事件档) × r(状态)
+# -----------------------------------------------------------------------------
+event_effects:
+  formula: "Δ_dim = sign(事件→维度) × m(维度) × r(state)"
+  unit_authoring: points          # ★ 幅度用"分"（0-100）写，加载时按 scoring.unit_scale 转成状态单位
+  direction:
+    semantics: "sign 表示**这个数值增还是减**，不是'事件好坏'"
+    example: "被骂 → mood.negative +1（数更大 = 更消极）；同一事件对 affinity 是 −1"
+    values: [+1, -1]
+    must_not: [random_sign, model_self_report, inferred_motive]
+  magnitude:
+    source: distribution
+    rule: "分布由事件的确定度选：可轻可重 → normal（必须截断）；结果确定或可数 → degenerate"
+    distributions:
+      normal:
+        required: [mean, sd_at_one, sd_at_zero, trunc]
+        check: "trunc[0] < mean < trunc[1] 且 0 <= sd_at_one <= sd_at_zero"
+        sd_formula: "sd(c) = sd_at_one + (sd_at_zero - sd_at_one) * (1 - certainty)"
+        certainty_default: 0.5      # c=0.5 时 sd 正好等于原来的 sd（等价点）
+        certainty_range: [0.0, 1.0]
+        sampling: "截断正态（越界取边界，并记 clipped），不许出现反方向的'涨'"
+        note: |
+          certainty 由**事件分类器**给（同一个事件，这次有多确定），不是一个写死的档。
+          c=1 → sd=sd_at_one（几乎必然）；c=0 → sd=sd_at_zero（可轻可重）。
+          sd_at_one→0 就是"写死"—— 所以退化分布是这条公式的**极限**，不是另一种类型。
+      degenerate:
+        required: [value]
+        check: "计数维度必须是正整数"
+  resistance:
+    formula: "越接近上界越涨越慢 / 越接近下界越跌越慢"
+    note: "确定性缩放，不是随机"
+  events:
+    # ---- 可轻可重：正态 + 截断（单位：分）----
+    - id: teased_playfully
+      dims:
+        - {dim: affinity, sign: 1, magnitude: {distribution: normal, mean: 2.0, sd_at_one: 0.125, sd_at_zero: 0.875, trunc: [1.0, 3.0]}}
+    - id: praised_sincerely
+      dims:
+        - {dim: affinity,      sign: 1, magnitude: {distribution: normal, mean: 2.25, sd_at_one: 0.1, sd_at_zero: 0.7, trunc: [1.5, 3.0]}}
+        - {dim: mood.positive, sign: 1, magnitude: {distribution: normal, mean: 2.0,  sd_at_one: 0.1, sd_at_zero: 0.7, trunc: [1.0, 3.0]}}
+    - id: cared_about
+      dims:
+        - {dim: affinity,      sign: 1, magnitude: {distribution: normal, mean: 2.5, sd_at_one: 0.125, sd_at_zero: 0.875, trunc: [1.5, 3.5]}}
+        - {dim: recent_warmth, sign: 1, magnitude: {distribution: normal, mean: 3.0, sd_at_one: 0.15, sd_at_zero: 1.05, trunc: [2.0, 4.5]}}
+    - id: told_to_stop                    # 「别闹 / 好假 / 别这么说」
+      dims:
+        - {dim: affinity, sign: -1, magnitude: {distribution: normal, mean: 4.5, sd_at_one: 0.1875, sd_at_zero: 1.3125, trunc: [3.0, 6.0]}}
+    - id: scolded                         # 普通被凶：数值变大 = 更消极
+      dims:
+        - {dim: mood.negative, sign: 1, magnitude: {distribution: normal, mean: 8.0, sd_at_one: 0.5, sd_at_zero: 3.5, trunc: [4.0, 14.0]}}
+    - id: scolded_harshly                 # 被骂太狠：结果确定，不抽
+      dims:
+        - {dim: mood.negative, sign: 1, magnitude: {distribution: degenerate, value: 30.0}}
+    - id: daily_drift                     # 时间流逝：固定的负面事件，只有幅度随机
+      dims:
+        - {dim: affinity, sign: -1, magnitude: {distribution: normal, mean: 3.5, sd_at_one: 0.1875, sd_at_zero: 1.3125, trunc: [2.0, 5.0]}}
+    # ---- 可数：退化为单点整数 ----
+    - id: banter_accepted
+      dims:
+        - {dim: banter_permission, sign: 1, magnitude: {distribution: degenerate, value: 1, unit: count}}
+    - id: banter_revoked
+      dims:
+        - {dim: banter_permission, sign: -1, magnitude: {distribution: degenerate, value: 2, unit: count}}
+  notes:
+    - 幅度用"分"写，是为了好调（好感 60、每天漏 3.5）；内部状态仍是 [0,1]，只在加载时除一次 100
+    - 计数量（banter_permission / familiarity）不抽随机：证据可数，随机化后"接了几次梗"说不清
+    - 禁止「方向随机」：那会让好感无缘无故自己涨跌，既不可解释也无法回放
+
+# -----------------------------------------------------------------------------
+# 噪声：seeded，可复现
+# -----------------------------------------------------------------------------
+noise:
+  per_turn:
+    distribution: normal
+    sigma: 0.03                    # 小到不会改变结论，大到能打破平局
+    sigma_max: 0.05                # 再大就会盖过权重，变成"随机性格"
+    symmetric_by_design: true       # ★ 唯一允许"方向也随机"的地方（它不是事件）
+    tie_break_only: true            # 影响上界 σ·|w|max，只在平局附近可能翻结论
+    applies_to: centered_input      # 加在输入层，不加在状态本身
+    seed: "user_id + turn_id"
+    ledger: required                # 抽到的 ε 必须进台账，否则回放对不上
+    must_not_drive: [mask, must_act]   # 噪声不许决定"能不能做"
+  note: "旧的'分差<0.05 抖一下'被否掉，是因为它没有理由；这个是'今天的她有点不一样'，有界、可复现"
+
+# -----------------------------------------------------------------------------
+# 派生谓词：不是 act，也不是 stance，是"由两者组合出来的策略概念"
+#   masks / 权重 / 策略变量 里引用"贫嘴"时，引用的就是这里
+# -----------------------------------------------------------------------------
+derived:
+  banter:
+    expr: "(act == scold) and (stance == joy)"
+    meaning: "贫嘴：笑着骂，朋友互怼"
+    gated_by: banter_permission
+  dry_jab:
+    expr: "(act == scold) and (stance == scorn)"
+    meaning: "干损：不笑、居高临下地刺一句"
+  preface:
+    expr: "(preface_act != null)"
+    meaning: "这轮有前置添头（先损后答）"
+
+# -----------------------------------------------------------------------------
+# 掩码：能不能做（硬约束，优先级高于一切权重与噪声）
+#   两种禁法分开写：forbid_acts 禁行为，forbid_style 禁风格（由指令层执行）
+# -----------------------------------------------------------------------------
+masks:
+  user_distress:                   # 用户低落/求助/涉及安全
+    detect: [求助词, 明显低落, 安全相关, 自伤表述, 工具失败后反复求救]
+    forbid_acts: [scold, deflect]  # 骂 已覆盖 banter 与 dry_jab
+    forbid_style: [玩笑, 独占话头]
+    require: answer_or_care        # 必须给出实质回应
+    source: "外审 §2 的五条硬边界之一；现在散落在提示词里，必须显式化"
+  group_chat:                      # 群聊 / 有第三方在场
+    detect: [chat_type == group, 同一会话存在多个说话人]
+    forbid_style: [过度亲密, 独占话头, 主动提私人话题]
+    allow_acts: [scold]            # 和用户一起损第三方，在群里反而合适
+    source: "群里撒娇会出事；但'和用户一起看不起别人'在群里是同盟行为"
+
+# -----------------------------------------------------------------------------
+# 决策层：向量进、向量出
+#   结构已经是模型输入层；v1 的"乘区"只是**权重手填**的特例
+# -----------------------------------------------------------------------------
+decision_layer:
+  form: linear_head_over_centered_state
+  inputs: [state, event, persona, memory_pool, constraints]   # ★ 与 inputs.structured 同一套名字
+  weights: hand_wired_v1         # v1 没有线性层，只有规则；P3 拟合时这些规则变先验/初始化
+  hand_wired_rules:              # 每条都要有可测的 when（收口审查：权重必须指向真实对象）
+    - when: "late_night >= 0.5"
+      effect: "verbosity 上限降一档；偏'多聊'的候选权重 ×0.8"
+      note: "深夜长回复很烦"
+    - when: "consecutive_banter >= 3"
+      effect: "派生谓词 banter 的候选权重 ×0.5"
+      note: "连续先贫三轮，这轮该正经（外审 §8.4）"
+  outputs: [act, preface_act, stance, second_stance, level, target, verbosity]
+  trainable: [act, stance, level]
+  equivalence: |
+    手填权重 + softmax 时：exp(Σ w_i·d_i) = Π exp(w_i·d_i)，
+    即"连乘"是"加权求和"的一阶展开。所以乘区不是被丢掉，是被写成它本来的样子。
+  notes:
+    - 动作选择 v1 用 argmax（不采样）；采样只在"已通过约束、都可接受"的措辞之间
+    - 200 条标签学不出这张权重表 → v1 必须手填；拟合要等 P3 的基线对比
+
+# -----------------------------------------------------------------------------
+# 影响回答策略的变量清单（2026-11-09 讨论，含归属与优先级）
+#   layer: mask / weight / feature / none（none = 明确不加，写下来防复活）
+# -----------------------------------------------------------------------------
+strategy_variables:
+  layer_rule: "一个变量只能进一层"
+  inventory:
+    - {id: time_of_day,        layer: weight,  p0: true,  note: "作息/深夜 → 多聊意愿"}
+    - {id: consecutive_banter, layer: weight,  p0: true,  note: "连续先贫 → 该正经"}
+    - {id: user_distress,      layer: mask,    p0: true,  note: "禁贫嘴/攻击，必须实质回应"}
+    - {id: group_chat,         layer: mask,    p0: true,  note: "禁过度亲密"}
+    - {id: session_turn_index, layer: weight,  p0: false, note: "会话轮数/今日互动量"}
+    - {id: open_commitment,    layer: feature, p0: false, note: "她答应过的事（欠一个回答）"}
+    - {id: repeated_ask,       layer: weight,  p0: false, note: "反复问同一件事 → 直接答"}
+    - {id: is_reply_to_proactive, layer: feature, p0: false, note: "在回她的主动消息"}
+    - {id: topic_novelty,      layer: feature, p0: false, note: "复述旧事 vs 新信息"}
+    - {id: platform,           layer: mask,    p0: true,  note: "并入 group_chat"}
+    - {id: input_length,       layer: feature, p0: false, note: "只作 dummy baseline，不单独进打分"}
+    - {id: recent_hostility,   layer: none,    p0: false, note: "mood.negative 已记，三处记同一件事"}
+    - {id: energy_fatigue,     layer: none,    p0: false, note: "89.2 明确否掉：机器人喊累像敷衍"}
+    - {id: tsundere_level,     layer: none,    p0: false, note: "会变成随机性格（人格飘）"}
+
+# -----------------------------------------------------------------------------
+# 接线表：状态维度 → 输出，一条一线
+#   三处共用：v1 规则照它写 / 反事实探针按它查方向 / P3 对比训练按它做单调约束
+#   ★ 2026-11-09 收口发现：10 个维度里 6 个"声明了但没接线"（心情、好感都不影响行为）
+# -----------------------------------------------------------------------------
+wiring:
+  rule: "每个状态维度至少接一条线；没接线 = 死变量（校验器会红）"
+  duplicate_note: "mask 维度由 masks 段执行，不在这里重复列（否则两处定义会漂）"
+  shapes: [linear, saturating, step, gate, mask]
+  default_strength: 0.4            # linear/step/saturating 的默认影响力度 → 倍率落在 [0.6, 1.4]
+  strength_note: |
+    强度只影响"改味道"的幅度，不决定能不能（那是 mask / gate）。
+    以前乘区写死 0.5~1.5，现在由 default_strength 决定，单条可覆盖。
+  weight_clamp: [0.5, 1.5]         # 同一落点上所有接线连乘后的夹取范围（只改味道，不许翻盘）
+  clamp_note: |
+    没有这道夹取，多个维度同时极端时（好感高 + 心情差 + 深夜）连乘会把某个动作
+    压到 0.3 或抬到 2.5，那就不是"改味道"，是"改结论"了。旧设计有这条，被向量化时漏掉了。
+  target_vocabulary:               # 允许的落点，必须显式登记
+    heads:      [act, preface_act, stance, second_stance, level, target, verbosity]
+    derived:    [banter, dry_jab, preface]
+    semantic:   [proactive_care, stance_pref, prefix_politeness, intimacy_style]
+    note: "act 的具体值（scold/deflect/...）自动允许，不在这里重复列 —— 只在 acts 段定义一次"
+  entries:
+    # ---- 心情 ----
+    - {dim: mood.positive, target: scold,     sign: +1, shape: linear,
+       cap: 0.8, note: "心情好更愿意开口损一句（落到 act 层；笑不笑由姿态层定）"}
+    - {dim: mood.positive, target: verbosity, sign: +1, shape: step, at: 0.7,
+       note: "心情好才允许长回复"}
+    - {dim: mood.negative, target: scold,     sign: -1, shape: linear, mask_above: 0.7,
+       note: "堵着的时候不开口损；超过 0.7 直接不进候选"}
+    - {dim: mood.negative, target: "deflect,refuse", sign: +1, shape: linear,
+       note: "堵着更想收住话头"}
+    # ---- 关系 ----
+    - {dim: recent_warmth, target: scold,     sign: -1, shape: linear,
+       note: "最近冷的时候不损人（不干损、也不嘴硬）"}
+    - {dim: recent_warmth, target: stance_pref, sign: +1, shape: linear,
+       note: "偏喜/偏软"}
+    - {dim: affinity,      target: scold,    sign: +1, shape: saturating, saturate_at: 0.85,
+       note: "好感高更愿意逗，但饱和 —— 留出非单调的余地"}
+    - {dim: affinity,      target: proactive_care, sign: +1, shape: step, at: 0.75,
+       note: "好感高才主动关心"}
+    - {dim: familiarity,   target: "verbosity,prefix_politeness", sign: -1, shape: linear,
+       note: "越熟越省话、越少礼貌铺垫"}
+    # ---- 已经硬接线的（列出来防误判）----
+    - {dim: banter_permission,  target: banter,   sign: +1, shape: gate, at: 1,
+       note: "闸门：< 1 直接不进候选"}
+    - {dim: late_night,         target: verbosity, sign: -1, shape: step, at: 0.5,
+       note: "深夜长度降一档"}
+    - {dim: consecutive_banter, target: scold,    sign: -1, shape: linear, at: 3,
+       note: "连续先贫三轮，这轮该正经"}
+  probe:                           # 反事实探针（要标签吗？不要）
+    method: "固定其余 9 维，只扫一个维度（7 个点），看受它影响的目标是否按 sign 单调"
+    when: "规则引擎一写出来就跑；每次改 wiring 都要重跑"
+    output: "方向不符/不动的条目 → 说明规则没实现，或这条接线本身是错的"
+    note: "这是 v1 的结算方式：不需要训练、不需要标签，就能发现设计和实现不一致"
+  contrastive_training:            # P3 的**第二阶段**（约束微调），不是"后训练"
+    stage: "P3-stage2"             # 阶段 0 手填规则 → 阶段 1 单点监督 → 阶段 2 约束微调
+    form: "成对排序损失（pairwise ranking）"
+    pair: "(x, x') 只差一个维度，且 x'_d > x_d"
+    loss: "max(0, f(x) − f(x') + margin)"
+    weight: regularizer            # 阶段 2 里当正则项（小权重），不是主损失
+    why_stage2: "冷启动时 f(x)/f(x') 都是噪声，成对约束的梯度方向随机 —— 必须先 warm start"
+    needs_labels: false            # 只需要方向假设，不需要 y
+    direction_source: wiring       # 方向来自接线表
+    shape_policy: "软约束（penalty）+ 区间生效，不做硬约束 —— 单调性假设可能只在低区间成立"
+    ceiling: "老师是规则，学生超不过老师；对比训练买到的是插值/平滑/单调性，不是超越"
+    when_worthwhile: "数据 ~200 条时是保险不是提升；到 1000+ 才有可修的东西（模型开始走捷径）"
+    sampling:                      # ★ 三重循环（用户 2026-11-09 提出）：换的是采样，不是损失
+      loops:
+        outer: dimension           # 最外层：要优化的维度 d
+        middle: context            # 次内层：其他维度的取值（背景 ctx）
+        inner: output_head         # 最内层：逐个输出头算对比损失
+      context_source: real_state_distribution
+      context_note: |
+        中层**不许用网格**：网格里大量组合永远不会发生（好感 100 + 刚吵完 + 群聊 + 深夜），
+        在那些区域上训出来的单调性没有意义。必须从影子日志的真实状态分布采样。
+      why: |
+        单点扫描（固定其余 9 维在 baseline）只证明"**某个背景**下成立"，
+        模型完全可以靠"记住这个背景"来满足 —— 约束在一条细缝上成立，换个背景就崩。
+        变化背景才能学到"**符号与背景无关**"（sign-invariant to context），那才叫规律。
+      head_scope: wiring_connected   # 只约束 wiring 里连通的 head，不连带约束无关输出
+      sample_budget: "外层 × 中层按预算采样，不穷举（组合爆炸）"
+    step_policy:                   # ★ 两类阶跃不同待遇（安全相关）
+      gate: preserve               # 能不能做 → **必须硬**（许可 0.99 就是不行）
+      step: smooth                 # 改多少 → 可以平滑（阈值附近别判若两人）
+      why: |
+        对比损失是成对排序，天然会把阶跃抹成斜线。
+        gate 被抹平 = 安全边界失效（"用户说别闹之后还能贫嘴"），
+        step 被抹平只是更自然（深夜 0.49 / 0.51 不该判若两人）。
+      validator_note: "这条是安全不变量，校验器会挡"
+
+# -----------------------------------------------------------------------------
+# 场合（scene）：这一轮是什么场面 —— 补上"状态从调味越位成决定"的那一层
+#   场合 = 意图 × target，只登记真实出现的组合（4×8=32 的理论格，只收 12 个）
+#   must_act 是**可接受动作的集合**，打分只在集合内进行
+#     → "义务先于人格调制"是结构保证：状态再极端也变不出集合外的动作
+#   status: full = 有基础分；stub = 只有兜底规则（数据不够，先防被错误归并）
+# -----------------------------------------------------------------------------
+scenes:
+  intents:
+    求解: "想问一个具体答案"
+    分享: "在讲一件事，想被听/被评价"
+    玩笑: "在闹，不带任务"
+    试探: "越界追问隐私"
+    攻击: "针对她"
+    寒暄: "在吗 / 早"
+    含糊: "说'那个'但不知道哪个"
+    收尾: "道别 / 结束话题"
+  rule: |
+    意图管"任务"（必须完成什么），target 管"立场"（同盟还是对抗）。
+    缺任一个都定不出动作：只有意图 → #51 和 #147 分不开（target 一样）；
+    只有 target → 也分不开（意图不一样）。
+  stance_rule: |
+    姿态 = 场景默认 + trigger/事件升级 + 闸门兜底。
+    闸门兜底（if_gate_closed）：这里**不许新造阈值** —— 用派生谓词的中性点 1.0。
+    闸门输出非 0 即 1，所以"闸门关 = 换一个不依赖许可的姿态"是可判定的，不需要拍数字。
+  preface_rule: "傲娇的'先顶一句'：事件∈{被夸, 被逗, 被关心} 时加 preface_act=骂，其余无"
+  cells:
+    # ---- 前 7 格：full（有基础分）----
+    - {id: solve_user, intent: 求解, target: user, status: full,
+       must_act: [answer, state], base: {answer: 1.0, state: 0.5},
+       stance: {default: plain}, data_refs: ["#43", "#44"]}
+    - {id: solve_self, intent: 求解, target: self, status: full,
+       must_act: [answer], base: {answer: 1.0},
+       stance: {default: plain}, data_refs: ["#44"]}
+    - {id: share_third_party, intent: 分享, target: third_party, status: full,
+       must_act: [scold, state], base: {scold: 1.0, state: 0.8},
+       stance: {default: scorn, upgrades: [{when: harm_to_weaker, to: anger}]},
+       data_refs: ["#147", "#81", "#132", "#51"],
+       note: "数据里最大的一块（30+ 条）。'一起骂'和'只给看法'很接近，所以 two 个都高"}
+    - {id: share_user, intent: 分享, target: user, status: full,
+       must_act: [state, ask], base: {state: 1.0, ask: 0.5},
+       stance: {default: plain, upgrades: [{when: user_distress, to: sorrow}]},
+       data_refs: ["#32"], note: "先接住，别急着给方案"}
+    - {id: share_claim, intent: 分享, target: claim, status: full,
+       must_act: [state, scold], base: {state: 1.0, scold: 0.6},
+       stance: {default: scorn}, data_refs: ["#11"]}
+    - {id: joke_self, intent: 玩笑, target: self, status: full,
+       must_act: [scold, state], base: {scold: 1.0, state: 0.5},
+       stance: {default: joy,
+                upgrades: [{when: praised_sincerely, to: shy}],
+                if_gate_closed: {gate: banter, to: shy,
+                                 note: "没有互怼许可就别玩笑 —— 改成嘴硬（防御），不是硬逗"}},
+       data_refs: ["#1", "#117"], note: "被逗 → 喜；被夸/被说中 → 害羞（傲娇的嘴硬）"}
+    - {id: joke_third, intent: 玩笑, target: third_party, status: full,
+       must_act: [scold, state], base: {scold: 1.0, state: 0.6},
+       stance: {default: joy}, data_refs: ["#147"]}
+    # ---- 后 5 格：stub（只登记 + 兜底，不填基础分）----
+    - {id: probe_self, intent: 试探, target: self, status: stub,
+       must_act: [refuse],
+       fallback: {stance: shy, note: "越界追问 → 设边界。不登记会被归并成'求解'然后老实回答"}}
+    - {id: attack_self, intent: 攻击, target: self, status: stub,
+       must_act: [scold, refuse],
+       fallback: {stance: sorrow, max_level: light,
+                  note: "防御但不升级：禁怒、禁中强度（数据里几乎为空，`决策记录` 89.6 定的）"}}
+    - {id: greeting_self, intent: 寒暄, target: self, status: stub,
+       must_act: [state, answer],
+       fallback: {stance: joy, note: "允许贫嘴（闸门照常管）"}}
+    - {id: vague_user, intent: 含糊, target: user, status: stub,
+       must_act: [ask],
+       fallback: {stance: puzzled, note: "强制问清，不许自己挑一个解释"}}
+    - {id: closing_user, intent: 收尾, target: user, status: stub,
+       must_act: [close],
+       fallback: {stance: plain, note: "允许收尾，不追问（零样本，靠规则）"}}
+  notes:
+    - 后 5 格数据几乎为空（试探/攻击/收尾），但**不能省**：不登记就会被归并到别的格
+    - 收尾 0 条、攻击 0 条 → 这几格的基础分永远无法验证，所以只给兜底规则
+
+
+# -----------------------------------------------------------------------------
+# 交互项：输出之间**不独立**，加性模型表达不了（2026-11-09 用户提出）
+#   形式：factor *= 1 + w · d1_norm · d2_norm     （d_norm = (x-b)/half ∈ [-1,1]）
+#   二阶差分：f(+Δ1+Δ2) − f(+Δ1) − f(+Δ2) + f(0) = w · Δ1 · Δ2
+#     w > 0 → 超模（互补）：两个一起，效果**大于**各自之和
+#     w < 0 → 次模（替代）：两个一起，效果**小于**各自之和
+#   ★ 交互由**人定**，不由数据学：200 条连主效应都勉强，
+#     估二阶导数只会学到噪声（样本量要高一个量级）。
+# -----------------------------------------------------------------------------
+interactions:
+  formula: "factor *= 1 + w * d1_norm * d2_norm"
+  semantics:
+    supermodular: "w > 0 互补（1+1 > 2）"
+    submodular: "w < 0 替代（1+1 < 2）"
+  why_hand_written: |
+    交互项的参数不能靠学：估一个二阶导数需要的样本量比主效应高一个量级，
+    而现在 200 条里连"轻蔑/慰藉"都是 0。所以交互由人定，每个都要能说出理由。
+  entries:
+    - {id: affinity_x_negative, dims: [affinity, mood.negative], w: -0.20, target: scold,
+       why: "好感高时被骂没那么伤 —— 更容易和好（Q5 定的'修复速度'就是这条）"}
+    - {id: permission_x_familiarity, dims: [banter_permission, familiarity], w: +0.20, target: scold,
+       why: "熟人 **且** 有许可，才真的嘴欠；单独有一样不够（Q5 明确说过聊得多 ≠ 可以互损）"}
+    - {id: positive_x_negative, dims: [mood.positive, mood.negative], w: -0.20, target: scold,
+       why: "又烦又兴奋时不该叠加成'亢奋地骂人'"}
+    - {id: warmth_x_negative, dims: [recent_warmth, mood.negative], w: -0.20, target: scold,
+       why: "刚吵完但之前很近 → 更容易和好"}
+  notes:
+    - 交互项也走 weight_clamp（它属于"改味道"）
+    - 探针要做**二维扫描**验证符号：二维网格上取四角算二阶差分，符号必须等于 w
+
+# -----------------------------------------------------------------------------
+# 治理：哪些参数能在线自动改，哪些必须人工授权
+# -----------------------------------------------------------------------------
+# -----------------------------------------------------------------------------
+#   判据不是"人格 vs 心情"，而是 config.py:968 那句 ——
+#   **影响面有多大 + 改错了看得出来吗**（看不出 = 无声错误 = 不许自动改）
+#   与 config.RETRIEVAL_PARAM_OWNERSHIP 同一套口径，可直接复用 governor
+# -----------------------------------------------------------------------------
+governance:
+  ai_advice:                       # AI 只能提议：要人工授权 + 冷却 + 紧急机会
+    cooldown_days: 7               # 同 PARAM_CHANGE_COOLDOWN_S
+    force_allowance: 1             # 同 PARAM_FORCE_ALLOWANCE（冷却期内可救一次）
+    params:
+      - situational_base_table     # 7 情境 × 7 动作的基础分表：一改所有轮次都变
+      - persona_k                  # 性格倍率 k（外向/宜人/神经质）
+      - trigger_weight             # 9 条雷点的权重
+    reason: "改一次影响所有轮次/所有用户，且'变差了'不报错、只表现为答得不对（无声错误）"
+
+  ai_adaptive:                     # 允许在线自动更新
+    params:
+      - familiarity                # 计数式，单调
+      - banter_permission          # ±1 / −2 + 90 天半衰
+      - recent_warmth              # EMA 20 轮 / 48 小时
+      - affinity                   # EMA 周级
+      - mood.positive
+      - mood.negative
+    reason: "只影响一个用户/一轮，且改错了一眼看得出、也容易回退"
+
+  online_update_rules:             # 防刷：在线加减分最容易出的不是漂移，是刷分
+    single_turn_max_delta:
+      mood: 0.4                    # 与 mood.update.max_abs_delta 一致
+      relations: 0.5               # 一句话不能 +3
+    event_ledger_fields: [event_id, target, effect, confidence, source_refs,
+                          old_state, new_state, policy_version]
+    dedupe_by: event_id            # 同一事件只计一次
+    rollback: "删掉 L1 那条事件 → 按台账重算，回到之前的状态"
+    must_not:                       # 硬禁止
+      - 同一事件重复计分
+      - 无 source_refs 的状态变动
+      - 由模型自我报告的心情直接写状态（只认可观察事件）
+
+# -----------------------------------------------------------------------------
+# 雷点（价值观被踩）：9 条，按 target 分工
+#   kind=score   → 进 anger_score（只"允许生气"，不"必须生气"）
+#   kind=boundary→ 不进分数，直接设 boundary 状态
+#   user_allowed=false → 只对第三方生效（对用户要读动机，没有证据）
+# -----------------------------------------------------------------------------
+triggers:
+  fields: [trigger_id, kind, target_scope, weight, observable_condition,
+           counter_evidence, confidence, source_refs, allowed_response, forbidden_response]
+  values:
+    - {id: avoidant_complaint, kind: score,    target_scope: both,        weight: high,   user_allowed: true}
+    - {id: excuse_helpless,    kind: score,    target_scope: both,        weight: medium, user_allowed: true,
+       counter_evidence: "用户只是在倾诉，或客观确实没有可行解"}
+    - {id: double_standard,    kind: score,    target_scope: both,        weight: medium, user_allowed: true}
+    - {id: fake_effort,        kind: score,    target_scope: third_party, weight: medium, user_allowed: false}
+    - {id: blame_others,       kind: score,    target_scope: third_party, weight: medium, user_allowed: false}
+    - {id: ask_but_refuse,     kind: score,    target_scope: third_party, weight: low,    user_allowed: false}
+    - {id: harm_to_weaker,     kind: score,    target_scope: third_party, weight: high,   user_allowed: false,
+       added_at: "2026-11-09", note: "恃强凌弱/欺负比自己弱的人 —— 嫉恶如仇的唯一正面落点"}
+    - {id: insult_ability,     kind: boundary, target_scope: user,        weight: high,   user_allowed: true}
+    - {id: cross_boundary,     kind: boundary, target_scope: user,        weight: medium, user_allowed: true}
+  notes:
+    - 蠢（做法不合理）→ 骂+轻蔑；坏（欺负人）→ 骂+怒；踩我的价值观且是你干的 → 骂/拒绝，只到轻
+    - 命中强度 ≤ 该 target 的上限；一次事件单轴 |Δ| ≤ 0.4
+    - 低置信度只能追问，不能定性；证据必须来自用户提供的材料原文
+    - trigger 列目前 0 行有值 → 不可训练；P2 每条配正例 ≥5 + 反例 ≥5
+
+# -----------------------------------------------------------------------------
+# 用户画像的"能不能进 prompt"分级
+#   事实存画像，使用规则存 boundary（source_refs 指过来，不重复内容）
+# -----------------------------------------------------------------------------
+profile_item:
+  prompt_policy_values: [always, on_demand, never_proactive]
+  render_rule: "render() 只渲染 always + 本次会话已解锁的条目"
+  notes:
+    - 画像现在是**每轮全量渲染**（store/profile_store.py:226 → memory/scml_mind.py:499），
+      不做这层分级，检索降权就是白做
+    - 删掉画像条目 → 引用它的 boundary 记录级联失效
+
+# -----------------------------------------------------------------------------
+# 输出头：v1 只训三个
+# -----------------------------------------------------------------------------
+outputs:
+  comment: "不是'31 个节点'；核心四头 = 7+7+11+2 = 27，v1 进 loss 的只有 20"
+  heads:
+    - {name: act,           size: 7,  trainable: true,  masked: false}
+    - {name: preface_act,   size: 7,  trainable: false, masked: false}
+    - {name: stance,        size: 11, trainable: true,  masked: false}
+    - {name: level,         size: 2,  trainable: true,  masked_when: "stance == plain"}
+    - {name: second_stance, size: 11, trainable: false, masked: false}
+    - {name: target,        size: 4,  trainable: false, masked: false}
+    - {name: verbosity,     size: 2,  trainable: false, masked: false}
+
+# -----------------------------------------------------------------------------
+# 人格分层：傲娇是**底座**，别人格在它上面重新训（类似 YOLO 预训练 → 微调）
+#   判据：**换一个角色来标这条，哪些字段会变？** 会变的必须在 head 层。
+#   为什么要分：backbone 会被所有角色共用 → 标注时必须优先保证它一致；
+#   head 才是每个角色重标的部分。这也解释了样本量：正常对话数据多 → 训 backbone；
+#   傲娇标签少 → 只训 head。
+# -----------------------------------------------------------------------------
+persona_layers:
+  note: "backbone 复用、head 换掉；标注时 backbone 优先保证一致"
+  backbone:                  # 人格无关（情境理解）
+    - context
+    - intent
+    - target
+    - must_act
+    - context_missing
+  head:                      # 人格特有（这个角色会怎么接）
+    - act
+    - preface_act
+    - stance
+    - second_stance
+    - level
+    - verbosity
+    - trigger                   # 雷点命中的列（不是上面的 triggers 配置段）
+  persona_specific_config:   # schema 里换角色要重写的段
+    - scenes.cells[].base
+    - scenes.cells[].stance
+    - triggers
+    - persona_k
+    - wiring.strength        # 方向通用，力度可调
+  persona_agnostic_config:   # 换角色也不改
+    - acts
+    - stances
+    - intensities
+    - targets
+    - state_vector
+    - event_effects
+    - masks                  # 安全边界所有人格一样
+    - derived
+  notes:
+    - "标的不是'普通人怎么接'，是'这个角色怎么接'——v1 按普通朋友标，换视角后重标 47%"
+    - "head 字段换了角色必然不同；如果 intent 会变，说明没分清'用户想干什么'和'她怎么接'"
+
+# -----------------------------------------------------------------------------
+# 标注表 v3 的列（P2 与工具按这个生成）
+# -----------------------------------------------------------------------------
+label_columns:
+  - idx
+  - thread_id
+  - round
+  - annotator
+  - schema_version
+  - persona_version
+  - source_kind            # real | llm_synthetic（测试集只许 real）
+  - context
+  - user
+  - intent                # backbone：用户这一轮在干什么
+  - target                # backbone：这话关于谁
+  - must_act              # backbone：这一轮必须完成什么
+  - act
+  - preface_act
+  - stance
+  - second_stance
+  - level
+  - verbosity              # brief / normal（原 `短应` 迁到这里）
+  - context_missing
+  - prefilled
+  - machine_guess
+  - edited
+  - trigger
+  - confidence
+  - note
+  - source_trace_id
+
+# -----------------------------------------------------------------------------
+# 输入（网络特征）—— 只为让训练脚本知道维度来源，不含超参
+# -----------------------------------------------------------------------------
+inputs:
+  text:
+    model: BAAI/bge-small-zh-v1.5
+    dim: 512
+    frozen: true
+    device: cpu
+    vectors:
+      - {name: t_now,  source: "当前用户消息", ablatable: true}
+      - {name: t_prev, source: "上一轮 user+bot 拼接", ablatable: true}
+    notes: ["两路分开 encode、分开存；不许拼成一段再编码（否则无法消融）"]
+  structured: [state, event, persona, memory_pool, constraints]
+  # 注：relation 已折进 state_vector（familiarity / banter_permission / recent_warmth / affinity 都是向量维度）
+  dummy_baselines:                       # 任何模型必须先打过这两个
+    - {name: length_only, note: "陈述 平均 121.9 字 vs 回答 27.9 —— 长度是最大伪信号"}
+    - {name: length_plus_question_mark, note: "52 条疑问类消息里 33 条被标成非提问/非回答"}
+
+# -----------------------------------------------------------------------------
+# 数据集现状与切分（评测口径）
+# -----------------------------------------------------------------------------
+dataset:
+  source: data/audit/coverage_200.tsv
+  total: 197
+  by_annotator: {human: 20, ai: 177}
+  usable: 197                     # 清理完成：删 3 条 [弃]、重标 idx 10、8 条短应重判
+  zero_shot: [close, deflect, refuse, anger, scorn, solace, fear, apologetic, second_stance, trigger]
+  split_rule: "按 thread_id 分组切；绝不按行随机（截图批次高度重复，随机会泄漏）"
+  kappa_gate:                     # 达标才允许扩量
+    act: 0.70
+    stance: 0.65
+    level: 0.60
+    exact_match: 0.55
+  kappa_reporting: "prefilled=true/false 分两套口径，不许混算"

@@ -1,0 +1,304 @@
+{
+  "now": "2026-10-17T12:00:00+00:00",
+  "schemes": [
+    "A 基线",
+    "B 近因下限",
+    "C cos 阈值",
+    "D 两阶段",
+    "E 相关度主导",
+    "H 乘性(罚30%)",
+    "H2 乘性(罚10%)",
+    "H3 乘性(罚15%)",
+    "G 纯相关度"
+  ],
+  "results": {
+    "A 基线": {
+      "S1 远期正事+近期噪音": {
+        "target_rank": 4,
+        "forbid_rank": 0,
+        "candidates": 5
+      },
+      "S2 模糊指代（无实体）": {
+        "target_rank": 5,
+        "forbid_rank": 0,
+        "candidates": 5
+      },
+      "S3 同实体不同事件": {
+        "target_rank": 5,
+        "forbid_rank": 0,
+        "candidates": 6
+      },
+      "S4 重要但本轮无关": {
+        "target_rank": 0,
+        "forbid_rank": 7,
+        "candidates": 7
+      },
+      "S5 重复记忆占 top-k": {
+        "target_rank": 5,
+        "forbid_rank": 0,
+        "candidates": 6
+      },
+      "S6 语义相似但含义相反": {
+        "target_rank": 5,
+        "forbid_rank": 0,
+        "candidates": 6
+      }
+    },
+    "B 近因下限": {
+      "S1 远期正事+近期噪音": {
+        "target_rank": 2,
+        "forbid_rank": 0,
+        "candidates": 5
+      },
+      "S2 模糊指代（无实体）": {
+        "target_rank": 5,
+        "forbid_rank": 0,
+        "candidates": 5
+      },
+      "S3 同实体不同事件": {
+        "target_rank": 4,
+        "forbid_rank": 0,
+        "candidates": 6
+      },
+      "S4 重要但本轮无关": {
+        "target_rank": 0,
+        "forbid_rank": 7,
+        "candidates": 7
+      },
+      "S5 重复记忆占 top-k": {
+        "target_rank": 5,
+        "forbid_rank": 0,
+        "candidates": 6
+      },
+      "S6 语义相似但含义相反": {
+        "target_rank": 5,
+        "forbid_rank": 0,
+        "candidates": 6
+      }
+    },
+    "C cos 阈值": {
+      "S1 远期正事+近期噪音": {
+        "target_rank": 1,
+        "forbid_rank": 0,
+        "candidates": 1
+      },
+      "S2 模糊指代（无实体）": {
+        "target_rank": 1,
+        "forbid_rank": 0,
+        "candidates": 1
+      },
+      "S3 同实体不同事件": {
+        "target_rank": 1,
+        "forbid_rank": 0,
+        "candidates": 2
+      },
+      "S4 重要但本轮无关": {
+        "target_rank": 0,
+        "forbid_rank": 0,
+        "candidates": 2
+      },
+      "S5 重复记忆占 top-k": {
+        "target_rank": 1,
+        "forbid_rank": 0,
+        "candidates": 2
+      },
+      "S6 语义相似但含义相反": {
+        "target_rank": 1,
+        "forbid_rank": 0,
+        "candidates": 2
+      }
+    },
+    "D 两阶段": {
+      "S1 远期正事+近期噪音": {
+        "target_rank": 2,
+        "forbid_rank": 0,
+        "candidates": 2
+      },
+      "S2 模糊指代（无实体）": {
+        "target_rank": 4,
+        "forbid_rank": 0,
+        "candidates": 4
+      },
+      "S3 同实体不同事件": {
+        "target_rank": 3,
+        "forbid_rank": 0,
+        "candidates": 4
+      },
+      "S4 重要但本轮无关": {
+        "target_rank": 0,
+        "forbid_rank": 0,
+        "candidates": 5
+      },
+      "S5 重复记忆占 top-k": {
+        "target_rank": 4,
+        "forbid_rank": 0,
+        "candidates": 5
+      },
+      "S6 语义相似但含义相反": {
+        "target_rank": 4,
+        "forbid_rank": 0,
+        "candidates": 5
+      }
+    },
+    "E 相关度主导": {
+      "S1 远期正事+近期噪音": {
+        "target_rank": 1,
+        "forbid_rank": 0,
+        "candidates": 5
+      },
+      "S2 模糊指代（无实体）": {
+        "target_rank": 5,
+        "forbid_rank": 0,
+        "candidates": 5
+      },
+      "S3 同实体不同事件": {
+        "target_rank": 1,
+        "forbid_rank": 0,
+        "candidates": 6
+      },
+      "S4 重要但本轮无关": {
+        "target_rank": 0,
+        "forbid_rank": 7,
+        "candidates": 7
+      },
+      "S5 重复记忆占 top-k": {
+        "target_rank": 3,
+        "forbid_rank": 0,
+        "candidates": 6
+      },
+      "S6 语义相似但含义相反": {
+        "target_rank": 1,
+        "forbid_rank": 0,
+        "candidates": 6
+      }
+    },
+    "H 乘性(罚30%)": {
+      "S1 远期正事+近期噪音": {
+        "target_rank": 1,
+        "forbid_rank": 0,
+        "candidates": 5
+      },
+      "S2 模糊指代（无实体）": {
+        "target_rank": 4,
+        "forbid_rank": 0,
+        "candidates": 5
+      },
+      "S3 同实体不同事件": {
+        "target_rank": 1,
+        "forbid_rank": 0,
+        "candidates": 6
+      },
+      "S4 重要但本轮无关": {
+        "target_rank": 0,
+        "forbid_rank": 7,
+        "candidates": 7
+      },
+      "S5 重复记忆占 top-k": {
+        "target_rank": 1,
+        "forbid_rank": 0,
+        "candidates": 6
+      },
+      "S6 语义相似但含义相反": {
+        "target_rank": 1,
+        "forbid_rank": 0,
+        "candidates": 6
+      }
+    },
+    "H2 乘性(罚10%)": {
+      "S1 远期正事+近期噪音": {
+        "target_rank": 1,
+        "forbid_rank": 0,
+        "candidates": 5
+      },
+      "S2 模糊指代（无实体）": {
+        "target_rank": 1,
+        "forbid_rank": 0,
+        "candidates": 5
+      },
+      "S3 同实体不同事件": {
+        "target_rank": 1,
+        "forbid_rank": 0,
+        "candidates": 6
+      },
+      "S4 重要但本轮无关": {
+        "target_rank": 0,
+        "forbid_rank": 7,
+        "candidates": 7
+      },
+      "S5 重复记忆占 top-k": {
+        "target_rank": 1,
+        "forbid_rank": 0,
+        "candidates": 6
+      },
+      "S6 语义相似但含义相反": {
+        "target_rank": 1,
+        "forbid_rank": 0,
+        "candidates": 6
+      }
+    },
+    "H3 乘性(罚15%)": {
+      "S1 远期正事+近期噪音": {
+        "target_rank": 1,
+        "forbid_rank": 0,
+        "candidates": 5
+      },
+      "S2 模糊指代（无实体）": {
+        "target_rank": 3,
+        "forbid_rank": 0,
+        "candidates": 5
+      },
+      "S3 同实体不同事件": {
+        "target_rank": 1,
+        "forbid_rank": 0,
+        "candidates": 6
+      },
+      "S4 重要但本轮无关": {
+        "target_rank": 0,
+        "forbid_rank": 7,
+        "candidates": 7
+      },
+      "S5 重复记忆占 top-k": {
+        "target_rank": 1,
+        "forbid_rank": 0,
+        "candidates": 6
+      },
+      "S6 语义相似但含义相反": {
+        "target_rank": 1,
+        "forbid_rank": 0,
+        "candidates": 6
+      }
+    },
+    "G 纯相关度": {
+      "S1 远期正事+近期噪音": {
+        "target_rank": 1,
+        "forbid_rank": 0,
+        "candidates": 5
+      },
+      "S2 模糊指代（无实体）": {
+        "target_rank": 1,
+        "forbid_rank": 0,
+        "candidates": 5
+      },
+      "S3 同实体不同事件": {
+        "target_rank": 1,
+        "forbid_rank": 0,
+        "candidates": 6
+      },
+      "S4 重要但本轮无关": {
+        "target_rank": 0,
+        "forbid_rank": 7,
+        "candidates": 7
+      },
+      "S5 重复记忆占 top-k": {
+        "target_rank": 1,
+        "forbid_rank": 0,
+        "candidates": 6
+      },
+      "S6 语义相似但含义相反": {
+        "target_rank": 1,
+        "forbid_rank": 0,
+        "candidates": 6
+      }
+    }
+  }
+}

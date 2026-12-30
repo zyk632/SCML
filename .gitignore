@@ -1,0 +1,30 @@
+# 本地数据：SQLite 库、指标 jsonl、导出文件，都不进版本库
+data/
+*.db
+*.db-journal
+*.db-wal
+
+# 配置：.env 里有 API key，只提交模板
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# 覆盖检查过程中产生的临时文件
+*.bak
+*.corrupt-*
+
+# 门禁运行日志（临时的，别进版本库）
+_gate*.out.txt
+_gate*.err.txt
+
+
+# 公开仓库不收录的个人资料 / 原始标注数据（保留在本地原仓库）
+docs/参考/用户画像_原子句.md
+docs/参考/用户习惯手册.md
+docs/设计/情绪系统_2026-11-08/08_标注样例_15条.tsv
+docs/设计/情绪系统_2026-11-08/10_待标注数据.tsv
+docs/设计/情绪系统_2026-11-08/14_GPT标注结果_177条_2026-11-09.tsv
