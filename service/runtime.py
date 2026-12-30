@@ -39,7 +39,12 @@ from service.scheduler import IdleConsolidator
 
 
 class BotRuntime:
-    """一个进程服务多个会话。"""
+    """个人版运行时：一个进程、一个用户、一个库，服务这个用户的多个会话。
+
+    说明：`TenantRouter` 是多人版的按会话分库路由；这条单库路径原本是早期版本，
+    没接消息模型（话题线）。个人版默认走这里，所以这里也把 message_store 接上
+    （与 `TenantRouter._build_adapter` 同一套接线），否则个人版会少掉会话内逻辑链。
+    """
 
     def __init__(
         self,
@@ -51,16 +56,51 @@ class BotRuntime:
         log: Callable[[str], None] = print,
         workers: int = 4,
         max_pending_per_chat: int = 20,
+        message_model_enabled: bool | None = None,
     ) -> None:
         self.platform = platform
         self.log = log
-        self.mind = build_mind(str(db_path), llm_client=llm, embedder=embedder)
-        self.adapter = MindAdapter(self.mind, platform, log=log)
+        enabled = (
+            bool(config.MESSAGE_MODEL_ENABLED)
+            if message_model_enabled is None
+            else bool(message_model_enabled)
+        )
+        self.message_model_enabled = enabled
+
+        message_store = None
+        if enabled:
+            from memory.message_model import build_message_store
+
+            message_store = build_message_store(str(db_path))
+
+        self.mind = build_mind(
+            str(db_path),
+            llm_client=llm,
+            embedder=embedder,
+            seed_base_rules=True,
+            message_store=message_store,
+        )
+
+        # dispatcher 的 handler/interrupt 通过闭包取 self.adapter；
+        # 不会在构造期间被调用（只有 start 之后、平台收到消息才进 submit）。
+        self.adapter = None
         self.dispatcher = ChatDispatcher(
-            self.adapter.handle_message,
+            lambda incoming: self.adapter.handle_message(incoming),
             workers=workers,
             max_pending_per_chat=max_pending_per_chat,
             log=log,
+            interrupt_callback=lambda incoming: self.adapter.notify_interjection(incoming),
+        )
+        session_dir = Path(db_path).parent / "service"
+        self.adapter = MindAdapter(
+            self.mind,
+            platform,
+            log=log,
+            message_store=message_store,
+            message_model_enabled=enabled,
+            session_state_path=session_dir / "sessions.json",
+            share_buffer_enabled=bool(config.SHARE_BUFFER_ENABLED),
+            has_pending=self.dispatcher.has_pending,
         )
         self.scheduler: IdleConsolidator | None = None
         if config.CONSOLIDATE_IDLE_ENABLED:

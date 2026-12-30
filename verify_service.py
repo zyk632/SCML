@@ -327,6 +327,8 @@ def main() -> int:
 
     old_flag = config.MESSAGE_MODEL_ENABLED
     config.MESSAGE_MODEL_ENABLED = False  # 测试不写话题线，免得碰生产数据目录
+    old_share_5 = config.SHARE_BUFFER_ENABLED
+    config.SHARE_BUFFER_ENABLED = False   # 个人版运行时现在也接分享缓冲；本测试只验同步回复
     try:
         with tempfile.TemporaryDirectory() as tmp:
             platform = FakePlatform()
@@ -353,8 +355,27 @@ def main() -> int:
             check("★ 停机报告：执行了会话收尾（不是跳过）",
                   str(report.get("consolidation")) not in {"未执行", "None"}, str(report))
             check("★ 停止后平台已关闭", platform.started is False)
+
+        # 个人版（单库）也要接上消息模型：否则默认模式会少掉「会话内逻辑链」。
+        with tempfile.TemporaryDirectory() as tmp:
+            platform2 = FakePlatform()
+            runtime2 = BotRuntime(
+                platform=platform2,
+                db_path=Path(tmp) / "store.db",
+                llm=MockClient(),
+                embedder=MockEmbedder(),
+                log=lambda *_: None,
+                workers=2,
+                message_model_enabled=True,
+            )
+            check("★★ 个人版（单库）也接了消息模型：mind 和 adapter 共用同一个 message_store",
+                  runtime2.adapter.messages is not None
+                  and runtime2.mind.message_store is runtime2.adapter.messages,
+                  "mind.message_store 没接上（单库路径漏接线）")
+            runtime2.stop(consolidate_timeout=5)
     finally:
         config.MESSAGE_MODEL_ENABLED = old_flag
+        config.SHARE_BUFFER_ENABLED = old_share_5
 
     # ------------------------------------------------------------ 5b
     section("5b. ★★ 按 QQ 会话分库（测试人员数据不混）")
