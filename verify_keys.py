@@ -78,6 +78,11 @@ def section(title: str) -> None:
 def main() -> int:
     import config
 
+    if not getattr(config, "LLM_API_KEY", ""):
+        # 公开仓库里没有 .env（当然也不该有真实 key）。本测试要验证“没登记 Key 时
+        # 回退到 env 的 LLM_API_KEY”，所以给一个假值，行为与本地配置过 key 时一致。
+        config.LLM_API_KEY = "sk-test-env-fallback"
+
     tmp = Path(tempfile.mkdtemp(prefix="scml_keys_"))
     config.DATA_DIR = tmp / "data"
     (tmp / "data").mkdir(parents=True, exist_ok=True)

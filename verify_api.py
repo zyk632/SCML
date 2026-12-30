@@ -294,45 +294,32 @@ def main() -> int:
           after["rendered"][:80])
 
     # ------------------------------------------------------------ 6c
-    section("6c. ★★ 一键启动：管理台静态托管 + 浏览器免粘贴 token")
+    section("6c. ★★ 无头模式：前端已移出；/docs 保留；鉴权走 Bearer")
     from pathlib import Path as _Path
 
     dist = _Path(__file__).resolve().parent / "web" / "dist"
-    if dist.is_dir():
-        root_page = client.get("/")
-        check("★★ 打开 / 就是管理台（返回 HTML）",
-              root_page.status_code == 200
-              and "text/html" in root_page.headers.get("content-type", ""),
-              str(root_page.status_code))
-        spa = client.get("/keys")
-        check("★ 前端路由 /keys 也回 index.html（SPA 兜底）",
-              spa.status_code == 200
-              and "text/html" in spa.headers.get("content-type", ""),
-              str(spa.status_code))
-        docs_page = client.get("/docs")
-        check("★ /docs 没被 SPA 兜底吞掉", docs_page.status_code == 200,
-              str(docs_page.status_code))
-    else:
-        check("★ 仓库里带了前端构建产物 web/dist（一键启动的前提）", False,
-              f"没有 {dist}")
+    check("★ 前端已移出本仓库（没有 web/dist）", not dist.is_dir(), str(dist))
+    check("★ 无头模式：/ 不再提供前端页面（404）",
+          client.get("/").status_code == 404, str(client.get("/").status_code))
+    docs_page = client.get("/docs")
+    check("★ /docs 仍可用（接口文档）", docs_page.status_code == 200,
+          str(docs_page.status_code))
 
-    # 开了 token 之后：打开首页种 cookie，浏览器里就不用手动粘贴
+    # 开了 token 之后：无前端 → 不再有“打开首页种 cookie”；只认 Authorization
     os.environ["SCML_API_TOKEN"] = "cookie-token"
     try:
         browser = TestClient(create_app())
-        with_token = browser.get("/")           # 首页：种 cookie
-        check("★★ 打开首页会种下 token cookie",
-              bool(browser.cookies.get("scml_token")),
-              str(dict(browser.cookies)))
-        cookie_only = browser.get("/api/v1/handlers")
-        check("★★ 只靠 cookie（不带 Authorization）就能调 API",
-              cookie_only.status_code == 200, str(cookie_only.status_code))
-        anonymous = TestClient(create_app()).get("/api/v1/handlers")
+        anonymous = browser.get("/api/v1/handlers")
         check("★★ 既没 cookie 也没 header → 401", anonymous.status_code == 401,
               str(anonymous.status_code))
+        with_header = browser.get(
+            "/api/v1/handlers", headers={"Authorization": "Bearer cookie-token"}
+        )
+        check("★★ 带 Authorization: Bearer → 200", with_header.status_code == 200,
+              str(with_header.status_code))
         bad_cookie = TestClient(create_app())
         bad_cookie.cookies.set("scml_token", "wrong")
-        check("★★ 错 cookie → 401",
+        check("★★ 错 cookie → 401（无前端后只认 Bearer）",
               bad_cookie.get("/api/v1/handlers").status_code == 401)
     finally:
         os.environ.pop("SCML_API_TOKEN", None)

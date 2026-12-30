@@ -117,9 +117,10 @@ def main(argv: list[str] | None = None) -> int:
         print("[!] 已关闭鉴权（--insecure-no-auth）：本机任何进程都能改设置",
               file=sys.stderr)
 
-    # 本机启动时自动打开管理台（"启动就能用"，不用自己记地址）。
+    # 本机启动时自动打开管理台。前端（web/）已不在公开仓库：没有构建产物时不要打开 404。
     page_url = f"http://{'127.0.0.1' if args.host in ('0.0.0.0', '::') else args.host}:{args.port}/"
-    if not args.no_browser and is_loopback:
+    web_available = (ROOT / "web" / "dist" / "index.html").is_file()
+    if not args.no_browser and is_loopback and web_available:
         import threading
         import webbrowser
 
@@ -131,6 +132,9 @@ def main(argv: list[str] | None = None) -> int:
 
         threading.Timer(1.5, _open).start()
         print(f"  浏览器会自动打开：{page_url}（不想自动开就加 --no-browser）")
+    else:
+        if not web_available:
+            print("  前端未随本仓库提供；请用 /docs 查看 API。")
 
     import uvicorn
 
