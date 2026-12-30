@@ -1,8 +1,12 @@
 """SCML 打包层入口：把 QQ 机器人跑成一个**可停止、可更新、可观测**的服务。
 
+**开源个人版默认**：`--single-user` 单用户单库（所有会话共用 `data/users/default/store.db`）。
+多人测试用的按 QQ 会话分库（`TenantRouter`）保留为 `--multi-user`，默认不开。
+
 ## 用法
 
-    .venv\\Scripts\\python.exe run_service.py --user default --persona blue_fish
+    .venv\\Scripts\\python.exe run_service.py --persona blue_fish
+    # 可选：--multi-user（按 QQ 会话分库）；--backend / --embed / --workers 等
 
 或者双击 `启动QQ.bat`。
 
@@ -71,19 +75,23 @@ def build_parser() -> argparse.ArgumentParser:
         description="SCML QQ 机器人服务（官方 API v2）",
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    parser.add_argument("--user", default="default", help="测试用户名（每个用户一个独立库）")
+    parser.add_argument("--user", default="default", help="数据目录名（默认 default = data/users/default）")
     parser.add_argument("--persona", default="blue_fish", help="人格（personas/ 下的文件名）")
     parser.add_argument(
         "--workers", type=int, default=4,
-        help="同时处理的会话数（默认 4：3~4 个测试人员各占一个）",
+        help="同时处理的会话数（默认 4）",
     )
     parser.add_argument("--no-threads", action="store_true", help="关掉会话内记忆（话题线）")
     parser.add_argument("--backend", default=None, help="LLM 后端覆盖（deepseek/mock/ollama）")
     parser.add_argument("--embed", default=None, help="嵌入后端覆盖（local/mock/none）")
     parser.add_argument("--db", default=None, help="库路径覆盖（默认 data/users/<user>/store.db）")
     parser.add_argument(
-        "--single-user", action="store_true",
-        help="所有会话共用一个库（旧行为）。默认**按 QQ 会话分库**，测试人员数据不混",
+        "--single-user", dest="single_user", action="store_true", default=True,
+        help="个人版（默认）：所有会话共用一个库",
+    )
+    parser.add_argument(
+        "--multi-user", dest="single_user", action="store_false",
+        help="按 QQ 会话分库（原多用户测试版；每个会话一个独立库）",
     )
     parser.add_argument("--app-id", default=None, help="覆盖 QQ_BOT_APPID（一般用 .env）")
     parser.add_argument("--app-secret", default=None, help="覆盖 QQ_BOT_SECRET（一般用 .env）")
@@ -204,13 +212,13 @@ def main(argv: list[str] | None = None) -> int:
     db_path = Path(args.db) if args.db else (user_dir / "store.db")
     data_root = user_dir.parent                    # data/users/
     aliases = load_aliases(ROOT / "data" / "tenants.json")
-    mode_text = "单库（所有会话共用）" if args.single_user else "按 QQ 会话分库"
+    mode_text = "个人版（单库 · 所有会话共用）" if args.single_user else "多用户（按 QQ 会话分库）"
     db_label = str(db_path) if args.single_user else str(data_root)
 
     print("=" * 66)
     print("SCML · QQ 机器人（官方 API v2）")
     print("=" * 66)
-    print(f"  测试用户      : {args.user}")
+    print(f"  数据目录名    : {args.user}")
     print(f"  数据目录      : {user_dir}")
     print(f"  分库方式      : {mode_text}")
     print(f"  库            : {db_label}")

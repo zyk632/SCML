@@ -525,6 +525,17 @@ def main() -> int:
     scheduler.stop()
     check("★ 调度线程能启动并干净停止", scheduler._thread is None)
 
+    # ------------------------------------------------------------ 9
+    section("9. 开源个人版：默认单库（多用户必须显式 --multi-user）")
+    from run_service import build_parser
+
+    parser = build_parser()
+    check("★★ 不传参数 → 默认个人版（单库）", parser.parse_args([]).single_user is True)
+    check("★ 显式 --multi-user 才按会话分库",
+          parser.parse_args(["--multi-user"]).single_user is False)
+    check("★ 旧参数 --single-user 仍可用",
+          parser.parse_args(["--single-user"]).single_user is True)
+
     # ------------------------------------------------------------ 汇总
     print(f"\n{'=' * 52}")
     print(f"通过 {_passed} 条，失败 {_failed} 条")
