@@ -200,7 +200,7 @@ def build_store(tmp: Path, name: str):
     """造一个确定的数据集：
 
         线 A「某公司」= 主线，2 条消息（t=1min, 2min）
-        线 B「考研」       3 条消息（t=10min, 11min, 12min）
+        线 B「考试」       3 条消息（t=10min, 11min, 12min）
         线 C「午饭」       1 条消息（t=30min）← 最近，但不是主线
     """
     from store.message_store import MessageStore
@@ -208,14 +208,14 @@ def build_store(tmp: Path, name: str):
     store = MessageStore(tmp / f"{name}.db")
     base = datetime(2026, 10, 18, 12, 0, tzinfo=timezone.utc)
     a = store.create_thread("c", title="某公司申请", now=base)
-    b = store.create_thread("c", title="考研", now=base)
+    b = store.create_thread("c", title="考试", now=base)
     c = store.create_thread("c", title="午饭", now=base)
 
     for i in range(2):
         store.ingest(chat_id="c", text=f"某公司第{i}条", platform_message_id=f"a{i}",
                      thread_id=a, received_at=base + timedelta(minutes=1 + i))
     for i in range(3):
-        store.ingest(chat_id="c", text=f"考研第{i}条", platform_message_id=f"b{i}",
+        store.ingest(chat_id="c", text=f"考试第{i}条", platform_message_id=f"b{i}",
                      thread_id=b, received_at=base + timedelta(minutes=10 + i))
     store.ingest(chat_id="c", text="午饭吃了面", platform_message_id="c0",
                  thread_id=c, received_at=base + timedelta(minutes=30))
@@ -244,23 +244,23 @@ def main() -> int:
           f"实际 {by_content['某公司第1条'].distance}")
     check("★★ 支线最新点 = **1 步**（不是 2 步 —— 这条错了支线就永远进不来）",
           by_content["午饭吃了面"].distance == 1
-          and by_content["考研第2条"].distance == 1,
+          and by_content["考试第2条"].distance == 1,
           f"午饭={by_content['午饭吃了面'].distance} "
-          f"考研={by_content['考研第2条'].distance}")
+          f"考试={by_content['考试第2条'].distance}")
     check("★★ 主线往回 1 条 = **2 步**（用户明确规定的）",
           by_content["某公司第0条"].distance == 2,
           f"实际 {by_content['某公司第0条'].distance}")
     check("支线往回 1 条也是 2 步",
-          by_content["考研第1条"].distance == 2,
-          f"实际 {by_content['考研第1条'].distance}")
+          by_content["考试第1条"].distance == 2,
+          f"实际 {by_content['考试第1条'].distance}")
 
     # ------------------------------------------------------------ 2
     section("2. ★ 同距离排序：按**线的最近更新时间**倒序（第 42.7）")
 
-    # d=1 有两条：午饭(min 30) / 考研(min 12) → 午饭在前
+    # d=1 有两条：午饭(min 30) / 考试(min 12) → 午饭在前
     d1 = [h for h in hits if h.distance == 1]
     check("★ d=1 里最近说过的那条线排在前面",
-          [h.thread_title for h in d1] == ["午饭", "考研"],
+          [h.thread_title for h in d1] == ["午饭", "考试"],
           f"实际 {[h.thread_title for h in d1]}")
     check("排序稳定：两次调用结果一致",
           [h.content for h in expand_by_graph(store, "c", max_radius=2)]
@@ -279,7 +279,7 @@ def main() -> int:
     check("radius=2 → 5 条（多了'往回想一条'）", len(r2) == 5,
           f"实际 {len(r2)} 条")
     r3 = expand_by_graph(store, "c", max_radius=3)
-    check("radius=3 → 6 条（考研有第 3 条）", len(r3) == 6, f"实际 {len(r3)} 条")
+    check("radius=3 → 6 条（考试有第 3 条）", len(r3) == 6, f"实际 {len(r3)} 条")
     check("★★ 步数单调不减（半径越大覆盖越多，不会漏）",
           len(r0) <= len(r1) <= len(r2) <= len(r3))
 
@@ -299,8 +299,8 @@ def main() -> int:
     check("★★ 线的 updated_at = 该线**最后一条消息**的时间（不是建线时间）",
           updated["午饭"].startswith("2026-10-18T12:30"),
           f"实际 {updated['午饭']}")
-    check("考研线 = 12:12", updated["考研"].startswith("2026-10-18T12:12"),
-          f"实际 {updated['考研']}")
+    check("考试线 = 12:12", updated["考试"].startswith("2026-10-18T12:12"),
+          f"实际 {updated['考试']}")
     check("主线某公司 = 12:02", updated["某公司申请"].startswith("2026-10-18T12:02"),
           f"实际 {updated['某公司申请']}")
 
@@ -342,7 +342,7 @@ def main() -> int:
     #    （行为是保守的 clarify，不算错，但测试想验的"全量可见"被干扰了）。
     from store.message_store import MessageStore as _MS
 
-    TITLES = ["某公司", "考研", "面试", "托福", "驾照", "实习", "论文", "健身", "食堂", "宿舍",
+    TITLES = ["某公司", "考试", "面试", "托福", "驾照", "实习", "论文", "健身", "食堂", "宿舍",
               "导师", "答辩", "简历", "算法", "编程", "编译", "网络", "组成", "数学", "英语"]
     many = _MS(tmp / "many.db")
     base2 = datetime(2026, 10, 18, 13, 0, tzinfo=timezone.utc)
@@ -401,9 +401,9 @@ def main() -> int:
     )
 
     check("★★ 回顾词 + 无实体 → 算回顾型",
-          is_review_query("我这几天是不是有点乱", known=["某公司", "考研"]) is True)
+          is_review_query("我这几天是不是有点乱", known=["某公司", "考试"]) is True)
     check("★★ 带实体的话不算回顾型（该走定向，别摊开整个工作集）",
-          is_review_query("某公司那边有信儿了吗", known=["某公司", "考研"]) is False)
+          is_review_query("某公司那边有信儿了吗", known=["某公司", "考试"]) is False)
     check("★ 没有回顾词的普通闲聊不算回顾型",
           is_review_query("今天食堂有什么菜") is False)
     check("★ 寒暄不算回顾型（它有自己的处理）", is_review_query("你好") is False)
@@ -411,7 +411,7 @@ def main() -> int:
     # 工作集展开：三条线、半径 2 → 每条线的最近点都在，主线往前一条是 2 步
     ws_store, _a, _b, _c = build_store(tmp, "ws")
     ids_ws = []
-    for i, (title, entity) in enumerate((("某公司申请", "某公司"), ("考研数学", "考研"),
+    for i, (title, entity) in enumerate((("某公司申请", "某公司"), ("考试数学", "考试"),
                                          ("家里的猫", "猫"))):
         tid = ws_store.create_thread("cw", title=title, title_source="entity",
                                      entities=[entity], states=[title])

@@ -101,7 +101,7 @@ def main() -> int:
     store.set(scope="global", owner="", section="identity", key="tone",
               value="跟熟人聊天 别客套")
     store.set(scope="user", owner="U001", section="identity", key="nickname",
-              value="叫小林 别叫老板")
+              value="叫示例用户 别叫老板")
     check("★★ 写进去能读回", store.get_row("user", "U001", "identity", "nickname")
           is not None)
     check("★★ U003 / 3 / U3 归一成同一个 owner",
@@ -153,7 +153,7 @@ def main() -> int:
         blocked = True
     check("★★ auto 改不动 locked 的行", blocked)
     check("★★ 值没被改掉",
-          store.get_row("user", "U001", "identity", "nickname")["value"] == "叫小林 别叫老板")
+          store.get_row("user", "U001", "identity", "nickname")["value"] == "叫示例用户 别叫老板")
     store.set(scope="user", owner="U001", section="preference", key="punct",
               value="少用句号", source="auto")
     check("★ auto 可以新增（没被人锁定过）",
@@ -163,7 +163,7 @@ def main() -> int:
     section("5. ★★ 预算：先丢当前关注，最后才动身份")
     big = ProfileStore(tmp / "big.db")
     big.set(scope="user", owner="U001", section="identity", key="nickname",
-            value="叫小林", source="human")
+            value="叫示例用户", source="human")
     for index in range(12):
         big.set(scope="user", owner="U001", section="context", key=f"now{index}",
                 value="最近在忙第 %d 件事，这件事说起来还挺长的要占不少字" % index,
@@ -174,7 +174,7 @@ def main() -> int:
     block = big.render("U001")
     check("★★ 渲染结果不超过预算", len(block) <= DEFAULT_MAX_CHARS,
           f"{len(block)} 字")
-    check("★★ 身份段保住了（称呼不能丢）", "叫小林" in block, block[-80:])
+    check("★★ 身份段保住了（称呼不能丢）", "叫示例用户" in block, block[-80:])
     check("★★ 当前关注被优先丢掉（不可能 12 条都在）",
           block.count("最近在忙") < 12, f"剩 {block.count('最近在忙')} 条")
     long_item = ProfileStore(tmp / "long.db")
@@ -232,10 +232,10 @@ def main() -> int:
     Nodes(memory_stream=None, retriever=None, llm_client=llm).respond({
         "session_id": "s1", "user_text": "在吗", "messages": [],
         "retrieved": [], "metrics": {}, "persona": "neutral",
-        "extra_prompt": "", "profile_section": "## 关于这个人\n- 叫小林",
+        "extra_prompt": "", "profile_section": "## 关于这个人\n- 叫示例用户",
     })
     system = "\n".join(m["content"] for m in llm.calls[0] if m["role"] == "system")
-    check("★★ 节点真的把画像拼进了 system prompt", "叫小林" in system, system[:80])
+    check("★★ 节点真的把画像拼进了 system prompt", "叫示例用户" in system, system[:80])
 
     print(f"\n{'=' * 46}")
     print(f"通过 {_passed} 条，失败 {_failed} 条")

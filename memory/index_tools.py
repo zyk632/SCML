@@ -215,7 +215,7 @@ def by_domains(records: Iterable[dict], domains: Iterable[str]) -> list[dict]:
 
     与 §6.1 的 `FEATURE_DOMAIN_GATE`（弱约束，乘系数）**语义不同**，两者都保留：
         · 弱约束（门控）：领域不匹配只是降权，**还能被检索到** —— 适合"可能相关"的场景
-        · 硬约束（这里）：不在集合里就**彻底排除** —— 适合用户明确说"只看考研的"
+        · 硬约束（这里）：不在集合里就**彻底排除** —— 适合用户明确说"只看考试的"
     """
     wanted = {str(d).strip() for d in domains if str(d).strip()}
     if not wanted:

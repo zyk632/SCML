@@ -8,7 +8,7 @@
 > 这样看的话 给每个用户分配一个单独的序列号是一件绕不开的事情了
 
 技术上 `chat_id`（`c2c:...` / `group:...`）已经唯一且稳定，**程序用不着序号**。
-但管理上必须有一个：`c2c:C01EC7253C19134FB64C57B00657C3D2` 人眼没法看，
+但管理上必须有一个：`c2c:<openid>` 人眼没法看，
 列表里也没法说"这是第几个用户"。
 
 所以这里只做两件事：
@@ -241,7 +241,7 @@ class UserRegistry:
         return self.get(chat_id) or {}
 
     def label(self, chat_id: str) -> str:
-        """给人看的标签：`U003·小林`；没登记过就退回 chat_id 尾巴。"""
+        """给人看的标签：`U003·示例用户`；没登记过就退回 chat_id 尾巴。"""
         row = self.get(chat_id)
         if not row:
             return str(chat_id)

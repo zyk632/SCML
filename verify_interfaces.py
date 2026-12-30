@@ -392,12 +392,12 @@ def main() -> int:
     # ------------------------------------------------------------ 2. 协议行为
     section("2. Mind 的四个方法行为正确")
     sid = "s-protocol"
-    mid = mind.remember("我在准备考研", session_id=sid)
+    mid = mind.remember("我在准备考试", session_id=sid)
     check("remember 返回记忆 id", isinstance(mid, str) and len(mid) == 36)
 
-    hits = mind.recall("考研", session_id=sid)
+    hits = mind.recall("考试", session_id=sid)
     check("recall 返回 RecallHit 列表", all(isinstance(h, RecallHit) for h in hits))
-    check("recall 命中刚写的那条", any("考研" in h.content for h in hits))
+    check("recall 命中刚写的那条", any("考试" in h.content for h in hits))
     check("RecallHit 带 when_text（宿主可直接展示）",
           all(h.when_text for h in hits if h.memory_id))
 
@@ -495,7 +495,7 @@ def main() -> int:
           f"实际 {params}")
 
     sent_before = len(platform.sent)
-    handler(FakeMessage("chat-A", "我叫小林"))
+    handler(FakeMessage("chat-A", "我叫示例用户"))
     check("收到消息后回了消息", len(platform.sent) == sent_before + 1)
     check("回复发回了同一个 chat", platform.sent[-1][0] == "chat-A")
     check("回复非空", bool(platform.sent[-1][1].strip()))
@@ -996,9 +996,9 @@ def main() -> int:
     check("正文中间出现的标注字样不动（可能是用户在引用它）",
           low_note in prompts.clean_reply_for_memory(f"你说过{low_note}这句话"))
     check("整条与检索到的记忆完全相同 → 不入库（避免重复计）",
-          prompts.clean_reply_for_memory("我在准备考研", ["我在准备考研"]) == "")
+          prompts.clean_reply_for_memory("我在准备考试", ["我在准备考试"]) == "")
     check("只是部分相似 → 照常入库（不误删）",
-          prompts.clean_reply_for_memory("你说你在准备考研", ["我在准备考研"]) != "")
+          prompts.clean_reply_for_memory("你说你在准备考试", ["我在准备考试"]) != "")
     check("空回复清洗后仍是空",
           prompts.clean_reply_for_memory("") == ""
           and prompts.clean_reply_for_memory("   ") == "")
@@ -1009,7 +1009,7 @@ def main() -> int:
     echo_mind = build_mind("echo.db")
     echo_history: list[dict[str, str]] = []
     replies_seen: list[str] = []
-    for text in ["我叫小林", "我在准备考研", "我的弱项是概率论"]:
+    for text in ["我叫示例用户", "我在准备考试", "我的弱项是某门课"]:
         answer = echo_mind.answer(text, session_id="echo", history=echo_history)
         replies_seen.append(answer.reply)
         echo_history += [

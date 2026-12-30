@@ -262,7 +262,7 @@ def main() -> int:
 
     # 日志层：两条原话
     log_id_1 = stream.write(TOPIC, "user_msg", session_id="s1", domain="study")
-    log_id_2 = stream.write("概率论的条件概率我总是搞混", "user_msg",
+    log_id_2 = stream.write("某门课的条件概率我总是搞混", "user_msg",
                             session_id="s1", domain="study")
 
     cond_id = condensed.add(

@@ -126,7 +126,7 @@ def main() -> int:
         ("为什么我数学总是学不好", "user_msg"),
         ("我决定以后每天晚上十点之后不再看新内容", "user_msg"),
         ("那先歇会儿", "assistant_msg"),
-        ("概率论确实容易搞混", "assistant_msg"),
+        ("某门课确实容易搞混", "assistant_msg"),
         ("我还想问一下贝叶斯公式", "user_msg"),
         ("行，我给你讲", "assistant_msg"),
         ("不是，我指的是条件概率", "user_msg"),

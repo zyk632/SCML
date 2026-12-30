@@ -273,7 +273,7 @@ def main() -> int:
     preview_body = {"type": "profile.set", "dry_run": True,
                     "idempotency_key": "prof-dry-1",
                     "payload": {"user": "U001", "section": "identity",
-                                "key": "nickname", "value": "叫小林"}}
+                                "key": "nickname", "value": "叫示例用户"}}
     preview = client.post("/api/v1/ops", json=preview_body)
     check("★★ 画像 dry-run 返回等确认",
           preview.json()["status"] == "waiting_confirmation", str(preview.json())[:80])
@@ -290,7 +290,7 @@ def main() -> int:
     check("★★ 画像里出现了这条，并标了来源层",
           any(item["key"] == "nickname" and item["scope"] in ("user", "global")
               for item in after["items"]), str(after["items"])[:120])
-    check("★★ 渲染文本里也有它（下一轮就会注入）", "叫小林" in after["rendered"],
+    check("★★ 渲染文本里也有它（下一轮就会注入）", "叫示例用户" in after["rendered"],
           after["rendered"][:80])
 
     # ------------------------------------------------------------ 6c

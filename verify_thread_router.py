@@ -184,7 +184,7 @@ def main() -> int:
     Thread = tr.Thread
     threads = [
         Thread("t_yushu", "某公司申请", frozenset({"某公司", "天才少年", "申请计划"})),
-        Thread("t_kaoyan", "考研", frozenset({"考研", "浙大", "线代"})),
+        Thread("t_kaoyan", "考试", frozenset({"考试", "某学校", "线代"})),
     ]
     active = "t_yushu"
 
@@ -227,7 +227,7 @@ def main() -> int:
     check("信号是 entity", d.signal == tr.SIGNAL_ENTITY, f"实际 {d.signal}")
 
     # 多线并列命中 → 该问
-    d = route("某公司和考研的事我都想问", threads=threads, active_thread_id=active)
+    d = route("某公司和考试的事我都想问", threads=threads, active_thread_id=active)
     check("★ 两条线并列命中 → 判不出来就要求澄清",
           d.action == tr.ACTION_CLARIFY, f"实际 {d}")
 

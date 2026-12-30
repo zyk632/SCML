@@ -1321,13 +1321,13 @@ def main() -> int:
     check("★★ 但它**总分**能到 0.2+（这就是为什么不能用总分）",
           _scorer.score("嗯。对。是的。好的。行。可以。没问题。就这样吧。" * 2) >= 0.2,
           f"实际 {_scorer.score('嗯。对。是的。好的。行。可以。没问题。就这样吧。' * 2):.3f}")
-    check("★ 中价值（备战考研）内容分 > 门槛",
-          _content("我在准备考研。弱项是概率论。这两门都要多练。")
+    check("★ 中价值（准备考试）内容分 > 门槛",
+          _content("我在准备考试。弱项是某门课。这两门都要多练。")
           >= config.CONSOLIDATE_MIN_CONTENT_SCORE,
-          f"实际 {_content('我在准备考研。弱项是概率论。这两门都要多练。'):.3f}")
+          f"实际 {_content('我在准备考试。弱项是某门课。这两门都要多练。'):.3f}")
     check("★ 高价值决策内容分明显更高",
           _content("我决定以后每天先做三道难题再刷基础题。这样效率会高很多。")
-          > _content("我在准备考研。弱项是概率论。这两门都要多练。"))
+          > _content("我在准备考试。弱项是某门课。这两门都要多练。"))
 
     # ---- 端到端：低价值段被归档、高价值段正常巩固
     t23_db = TMP_DIR / "t23.db"
@@ -1525,7 +1525,7 @@ def main() -> int:
     class KeywordEmbedder:
         """确定性的小向量：按关键词命中，方便测"聚/不聚"。"""
 
-        dims = ("概率论", "跑步", "吃饭")
+        dims = ("某门课", "跑步", "吃饭")
 
         def embed(self, text: str) -> list[float]:
             value = str(text or "")
@@ -1540,8 +1540,8 @@ def main() -> int:
     cluster_stream = ClusterStream(log_store=cluster_log, embedder=keyword)
     base13 = datetime(2026, 10, 19, 9, 0, tzinfo=timezone.utc)
     samples13 = [
-        ("A", "概率论还是不会，看到题就懵", 0.8),
-        ("B", "概率论这块我还是不行", 0.8),
+        ("A", "某门课还是不会，看到题就懵", 0.8),
+        ("B", "某门课这块我还是不行", 0.8),
         ("C", "我决定以后每天跑步五公里", 0.7),
         ("D", "我决定每天跑步，先坚持一个月", 0.7),
         ("F", "今天吃什么好", 0.2),

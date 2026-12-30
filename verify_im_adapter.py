@@ -626,7 +626,7 @@ def main() -> int:
         message_store=thread_store,
     )
     thread_adapter.handle_message(FakeIncoming("「某公司」那边有消息了", message_id="t1"))
-    thread_adapter.handle_message(FakeIncoming("对了，考研的事我还想问", message_id="t2"))
+    thread_adapter.handle_message(FakeIncoming("对了，考试的事我还想问", message_id="t2"))
     check("★★ 两次回答都带了自己的 thread_id",
           len(thread_mind.calls) == 2
           and all(c["thread_id"] for c in thread_mind.calls),
@@ -641,7 +641,7 @@ def main() -> int:
     section("4. ★ 换个话题 → 开新线并切过去；再提旧话题 → 归回旧线")
 
     first_thread = threads[0]["thread_id"]
-    on.handle_message(FakeIncoming("对了，考研的事我还想问", message_id="b2"))
+    on.handle_message(FakeIncoming("对了，考试的事我还想问", message_id="b2"))
     threads2 = store3.list_threads("c1")
     check("★ 第二条消息开了新线（共 2 条）", len(threads2) == 2, f"实际 {len(threads2)}")
     check("★ 主线切到了新线",
@@ -668,9 +668,9 @@ def main() -> int:
     # 按宁漏不误原则，这个代价该接受（多一条线可纠正，烦人不可逆）。
     from memory.thread_router import Thread as _RT, route as _route
 
-    trunc_threads = [_RT("t-trunc", "在吗 今天概率论小测直接给我干懵",
+    trunc_threads = [_RT("t-trunc", "在吗 今天某门课小测直接给我干懵",
                          frozenset(), "truncated")]
-    dec = _route("概率论小测直接给我干懵了", threads=trunc_threads,
+    dec = _route("某门课小测直接给我干懵了", threads=trunc_threads,
                  active_thread_id=None)
     check("★★★ 截断表头**不**参与 title_overlap（否则澄清率会飙）",
           dec.signal != "title_overlap",

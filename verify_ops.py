@@ -238,7 +238,7 @@ def main() -> int:
     # ------------------------------------------------------------ 4
     section("4. ★★ 失败也要有账（谁/为什么/改了什么）")
     registry = UserRegistry()      # 默认路径 = DATA_DIR 的上一级/admin.db（现在在 tmp 里）
-    registry.ensure("c2c:U1", alias="小林")
+    registry.ensure("c2c:U1", alias="示例用户")
     check("★★ 测试用的登记库确实在临时目录（不是真实 data/）",
           str(registry.db_path).startswith(str(tmp)), str(registry.db_path))
     changed = runner.submit("user.persona", {"user": "U001", "value": "neutral"},

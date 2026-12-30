@@ -174,7 +174,7 @@ def main() -> int:
     def names(text, known=()):
         return ee.entity_names(text, known=known)
 
-    KNOWN = ("某公司", "考研", "面试", "浙大")
+    KNOWN = ("某公司", "考试", "面试", "某学校")
 
     # ------------------------------------------------------------ 1
     section("1. 该抽的抽得到：已知实体 / 引号 / 英文")
@@ -286,7 +286,7 @@ def main() -> int:
 
     threads = [
         Thread("t_yushu", "某公司", frozenset({"某公司", "天才少年"})),
-        Thread("t_kaoyan", "考研", frozenset({"考研", "浙大"})),
+        Thread("t_kaoyan", "考试", frozenset({"考试", "某学校"})),
     ]
     # 模拟真实链路：先用 extractor 抽，再交给 router
     # （router 自己也会匹配 known，这里只验"能对上"）

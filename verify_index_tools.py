@@ -173,8 +173,8 @@ def main() -> int:
         return record
 
     records = [
-        rec("r1", "数学最差的是概率论", tags=["数学", "考研"], domain="study", hours_ago=1),
-        rec("r2", "政治的参考资料", tags=["政治", "考研"], domain="study", hours_ago=48),
+        rec("r1", "某科较弱的是某门课", tags=["数学", "考试"], domain="study", hours_ago=1),
+        rec("r2", "政治的参考资料", tags=["政治", "考试"], domain="study", hours_ago=48),
         rec("r3", "小说第三章写完了", tags=["小说"], domain="novel", hours_ago=720),
         rec("r4", "实验报告要 word 格式", tags=["实验报告"], domain="lab", hours_ago=120),
         rec("r5", "出题要按考点出", tags=["出题", "数学"], domain="study", hours_ago=6),
@@ -187,7 +187,7 @@ def main() -> int:
     got = it.by_tags(records, ["数学"])
     check("倒排：任一命中（any）→ 2 条",
           {r["id"] for r in got} == {"r1", "r5"}, f"实际 {[r['id'] for r in got]}")
-    got_all = it.by_tags(records, ["数学", "考研"], mode="all")
+    got_all = it.by_tags(records, ["数学", "考试"], mode="all")
     check("倒排：全部命中（all）→ 只剩 1 条",
           {r["id"] for r in got_all} == {"r1"}, f"实际 {[r['id'] for r in got_all]}")
     check("倒排：空标签 = 不约束（返回全部）",
@@ -197,7 +197,7 @@ def main() -> int:
           all(r["id"] != "r6" for r in it.by_tags(records, ["数学"])))
 
     # 标签的三种存法都要能读出来
-    check("标签能从 meta.tags 读出", it.tags_of_record(records[0]) == ["数学", "考研"])
+    check("标签能从 meta.tags 读出", it.tags_of_record(records[0]) == ["数学", "考试"])
     check("标签能退化成 domain 读",
           it.tags_of_record({"domain": "study"}) == ["study"])
     check("标签能从顶层 tags 读",

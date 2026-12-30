@@ -3,8 +3,8 @@
 ```text
 python tools/user_admin.py list
 python tools/user_admin.py show U003
-python tools/user_admin.py show "c2c:C01E..."
-python tools/user_admin.py alias U003 小林
+python tools/user_admin.py show "c2c:<openid>
+python tools/user_admin.py alias U003 示例用户
 python tools/user_admin.py persona U003 blue_fish     # 只对这个用户生效
 python tools/user_admin.py persona U003 ""            # 清空 → 回到全局默认
 python tools/user_admin.py prompt U003 "这个号是测试号 回答尽量短"

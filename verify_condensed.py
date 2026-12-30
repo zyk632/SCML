@@ -355,9 +355,9 @@ def main() -> int:
     # ------------------------------------------------------------ 1. 字段与写入
     section("1. 写入与字段完整性（规格 §5.2 的 metadata）")
 
-    vec = make_test_vector("概率论总是搞混")
+    vec = make_test_vector("某门课总是搞混")
     cid = store.add(
-        "用户在概率论的条件概率与贝叶斯公式上反复受挫",
+        "用户在某门课的条件概率与贝叶斯公式上反复受挫",
         vec,
         ["mem-1", "mem-2"],
         type=TYPE_SUMMARY,
@@ -452,11 +452,11 @@ def main() -> int:
 
     dup = CondensedStore(TMP_DIR / "dedup.db")
     vec_a = make_test_vector("同一个总结")
-    first_id, created1 = dup.add_or_merge("用户在概率论上反复受挫", list(vec_a), ["m1"])
+    first_id, created1 = dup.add_or_merge("用户在某门课上反复受挫", list(vec_a), ["m1"])
     check("首次写入是新建", created1 is True)
 
     near = make_test_vector("同一个总结")   # 同一个向量 = 相似度 1.0
-    second_id, created2 = dup.add_or_merge("用户在概率论上反复受挫", list(near), ["m2"])
+    second_id, created2 = dup.add_or_merge("用户在某门课上反复受挫", list(near), ["m2"])
     check("★ 再写一次**不新建**（幂等）", created2 is False)
     check("返回的是同一条记录的 id", second_id == first_id)
     check("库里只有 1 条（没写出重复）", dup.count() == 1,
@@ -542,11 +542,11 @@ def main() -> int:
     #
     # 正确语义：`observations` = **独立来源的条数**（去重后的 source_refs 个数）。
     #     —— 不独立的东西数两遍，不会让证据变强。
-    v_idem = make_test_vector("用户在概率论上反复受挫")
+    v_idem = make_test_vector("用户在某门课上反复受挫")
 
     def _write_once(variant_note: str):
         return dup.add_or_merge(
-            "用户在概率论上反复受挫，需要换一种讲法",
+            "用户在某门课上反复受挫，需要换一种讲法",
             list(v_idem), ["src-A"],
             type=TYPE_SUMMARY, domain="study",
             status=STATUS_PROVISIONAL, evidence_level=EVIDENCE_HYPOTHESIS,
@@ -726,7 +726,7 @@ def main() -> int:
     #
     #    真线程版本的实测数字（供参考）：8 线程写同一内容 → 库中 **6 条重复**，
     #    6 个线程各自都说"我新建了"。所以这个竞态**真的会发生**，不是理论。
-    p13_vec = make_test_vector("用户在概率论上反复受挫")
+    p13_vec = make_test_vector("用户在某门课上反复受挫")
     p13_db = TMP_DIR / "p13.db"
     p13_a = CondensedStore(p13_db)
     p13_b = CondensedStore(p13_db)
@@ -739,12 +739,12 @@ def main() -> int:
           f"实际 A={seen_a} B={seen_b}")
 
     # 阶段 ②：两个调用方**各自插入**（因为在彼此查重时都看不到对方）
-    id_a = p13_a.add("用户在概率论上反复受挫，需要换一种讲法", list(p13_vec), ["s1"],
+    id_a = p13_a.add("用户在某门课上反复受挫，需要换一种讲法", list(p13_vec), ["s1"],
                      type=TYPE_SUMMARY, domain="study")
-    id_b = p13_b.add("用户在概率论上反复受挫，需要换一种讲法", list(p13_vec), ["s1"],
+    id_b = p13_b.add("用户在某门课上反复受挫，需要换一种讲法", list(p13_vec), ["s1"],
                      type=TYPE_SUMMARY, domain="study")
 
-    dups = [h for h in p13_a.list_all() if (h.get("summary") or "").startswith("用户在概率论上")]
+    dups = [h for h in p13_a.list_all() if (h.get("summary") or "").startswith("用户在某门课上")]
     check("（记录现状）两个调用方各插一条 → 库里出现 2 条**内容相同**的记录",
           len(dups) == 2 and id_a != id_b,
           f"实际 {len(dups)} 条（id {id_a[:8]} / {id_b[:8]}）—— "

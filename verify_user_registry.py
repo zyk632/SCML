@@ -105,9 +105,9 @@ def main() -> int:
           str(again.get(a)))
     check("★ 可以按 U003 这种序号反查", again.find("U001")["chat_id"] == a)
     check("★ 也可以直接按 chat_id 查", again.find(a)["chat_id"] == a)
-    check("★ 标签是「U001·备注」", again.update(a, alias="小林") or True)
+    check("★ 标签是「U001·备注」", again.update(a, alias="示例用户") or True)
     check("★★ 标签里带上序号和备注",
-          again.label(a).startswith("U001") and "小林" in again.label(a),
+          again.label(a).startswith("U001") and "示例用户" in again.label(a),
           again.label(a))
 
     # ------------------------------------------------------------ 2

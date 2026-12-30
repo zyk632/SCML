@@ -177,7 +177,7 @@ def main() -> int:
     check("代码标识符不被切开",
           "get_embedding_dimension" in tokenize("调用 get_embedding_dimension 看看"),
           f"实际 {tokenize('调用 get_embedding_dimension 看看')}")
-    check("数字保留", "408" in tokenize("考研 408 数学"))
+    check("数字保留", "408" in tokenize("考试 408 数学"))
     check("空串返回空列表", tokenize("") == [])
     check("标点被忽略", all(t.strip() for t in tokenize("你好，世界！")))
 
@@ -186,10 +186,10 @@ def main() -> int:
 
     docs = {
         "d1": "微分方程直接解解不出来 通过换元变成标准方程再解",
-        "d2": "概率论里的条件概率和贝叶斯公式",
+        "d2": "某门课里的条件概率和贝叶斯公式",
         "d3": "今天中午吃了红烧肉",
         "d4": "线性代数的特征值和二次型",
-        "d5": "微分方程和概率论都是考研数学的重点",
+        "d5": "微分方程和某门课都是考试数学的重点",
     }
     idx = BM25Index()
     for doc_id, text in docs.items():
@@ -250,7 +250,7 @@ def main() -> int:
           "这正是 2-gram 的工作方式：匹配的是 gram，不是词")
     check("不存在的词 IDF = 0", idx.idf("不存在词") == 0.0)
     check("IDF 恒非负（避开经典写法的负 IDF 坑）",
-          all(idx.idf(t) >= 0 for t in ["微分", "的", "方程", "考研"]),
+          all(idx.idf(t) >= 0 for t in ["微分", "的", "方程", "考试"]),
           "负数 IDF 会导致'出现这个词反而扣分'")
 
     # 词频饱和：一条里塞 20 次，分数不该涨 20 倍
@@ -280,9 +280,9 @@ def main() -> int:
     again.add("x", "微分方程")   # 重复加同一个 id
     check("重复加同一个 id 不重复计数（幂等）", again.size == 1)
 
-    again.add("x", "换了内容：概率论")
+    again.add("x", "换了内容：某门课")
     check("重复加同一个 id 会替换内容",
-          again.search("概率论", top_k=1)[0][0] == "x" and again.size == 1)
+          again.search("某门课", top_k=1)[0][0] == "x" and again.size == 1)
     check("替换后旧词不再命中该文档", again.search("微分方程", top_k=5) == [])
 
     again.remove("x")
@@ -345,8 +345,8 @@ def main() -> int:
     real = BM25Index()
     real.add_all([
         {"id": "m1", "content": "微分方程直接解解不出来 通过换元变成标准方程再解"},
-        {"id": "m2", "content": "概率论里条件概率和贝叶斯公式总是搞混"},
-        {"id": "m3", "content": "我叫小林 正在准备考研"},
+        {"id": "m2", "content": "某门课里条件概率和贝叶斯公式总是搞混"},
+        {"id": "m3", "content": "我叫示例用户 正在准备考试"},
         {"id": "m4", "content": "get_embedding_dimension 这个方法改名了"},
     ])
     code_hits = real.search("get_embedding_dimension", top_k=5)
@@ -355,7 +355,7 @@ def main() -> int:
           f"实际 {code_hits}")
     check("精确查询不会带出无关文档", len(code_hits) == 1)
 
-    name_hits = real.search("小林", top_k=5)
+    name_hits = real.search("示例用户", top_k=5)
     check("人名精确命中", name_hits and name_hits[0][0] == "m3", f"实际 {name_hits}")
 
     # ------------------------------------------------------------ 7. 接缝
@@ -395,7 +395,7 @@ def main() -> int:
                       importance=0.5, timestamp="2026-10-25T11:59:00+08:00")
     seam_stream.write("今天天气不错适合出门散步", "user_msg", session_id="s",
                       importance=0.5, timestamp="2026-10-25T12:00:00+08:00")
-    seam_stream.write("我最近在准备考研数学", "user_msg", session_id="s",
+    seam_stream.write("我最近在准备考试数学", "user_msg", session_id="s",
                       importance=0.5, timestamp="2026-10-25T12:00:01+08:00")
     seam_retriever = Retriever(log_store=seam_log, embedder=_FlatEmbedder(),
                                condensed_store=None)

@@ -39,7 +39,7 @@ ACTIVE_ID = "t_yushu"   # 实际的主线 id（假设用户正在聊某公司）
 
 THREADS = [
     Thread("t_yushu", "某公司申请", frozenset({"某公司", "天才少年", "申请计划"})),
-    Thread("t_kaoyan", "考研", frozenset({"考研", "浙大", "线代", "数学"})),
+    Thread("t_kaoyan", "考试", frozenset({"考试", "某学校", "线代", "数学"})),
     Thread("t_interview", "面试", frozenset({"面试", "面试官"})),
 ]
 
@@ -55,7 +55,7 @@ class Case:
 CASES: list[Case] = [
     # ---- A 类：过去指代 + 实体 → 应该能直接定位
     Case("你还记得我上次说的某公司申请计划吗", ACTION_REUSE, "t_yushu", "①+②"),
-    Case("之前聊考研那个，我又想了想", ACTION_REUSE, "t_kaoyan", "①+②"),
+    Case("之前聊考试那个，我又想了想", ACTION_REUSE, "t_kaoyan", "①+②"),
     Case("我上次跟你说的面试", ACTION_REUSE, "t_interview", "①+②"),
     Case("接着上次的某公司的事说", ACTION_REUSE, "t_yushu", "①+②"),
 
@@ -69,7 +69,7 @@ CASES: list[Case] = [
 
     # ---- C 类：只有实体 → 直接定位
     Case("某公司那边有消息了", ACTION_REUSE, "t_yushu", "②"),
-    Case("考研的事我想再问问", ACTION_REUSE, "t_kaoyan", "②"),
+    Case("考试的事我想再问问", ACTION_REUSE, "t_kaoyan", "②"),
 
     # ---- D 类：转折词 → 新话题
     Case("对了，还有个事", ACTION_NEW, None, "③"),
@@ -90,7 +90,7 @@ CASES: list[Case] = [
     # ---- G 类：陷阱
     Case("对了，上次那个某公司的事", ACTION_REUSE, "t_yushu", "③+①+② → 应归某公司"),
     Case("我对这个不太懂", ACTION_NEW, None, "陷阱：'对'在中间，不该判粘连"),
-    Case("顺便问一下，考研线代怎么复习", ACTION_REUSE, "t_kaoyan", "③+② → 实体优先于转折"),
+    Case("顺便问一下，考试线代怎么复习", ACTION_REUSE, "t_kaoyan", "③+② → 实体优先于转折"),
     Case("那不是重点", ACTION_REUSE, ACTIVE, "陷阱：'那'开头 → 承接"),
     Case("还有，我想说", ACTION_REUSE, ACTIVE, "④：'还有'开头"),
     Case("今天不太舒服", ACTION_NEW, None, "纯生活，无信号"),
@@ -108,7 +108,7 @@ GENERALIZATION_CASES: list[Case] = [
     Case("再讲一遍某公司那个", ACTION_REUSE, "t_yushu", "词表外（'再讲一遍'）+ 实体 → 应靠实体救回"),
     Case("某公司你还记得吧", ACTION_REUSE, "t_yushu", "语序变了，实体+指代"),
     Case("想问问申请计划", ACTION_REUSE, "t_yushu", "只有实体'申请计划'"),
-    Case("我还是想考浙大", ACTION_REUSE, "t_kaoyan", "只有实体'浙大'"),
+    Case("我还是想考某学校", ACTION_REUSE, "t_kaoyan", "只有实体'某学校'"),
     Case("说正事，面试怎么样了", ACTION_REUSE, "t_interview", "词表外（'说正事'）+ 实体'面试'"),
     Case("换话题，明天天气", ACTION_NEW, None, "词表外（'换话题' vs 表里的'换个话题'）"),
     Case("我先问个别的", ACTION_NEW, None, "词表外（'问个别的' vs 表里的'聊别的'）"),

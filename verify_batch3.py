@@ -417,8 +417,8 @@ def main() -> int:
     )
 
     turns = [
-        "我叫小林，正在准备考研",
-        "我数学最差，尤其是概率论",
+        "我叫示例用户，正在准备考试",
+        "我某科较弱，尤其是某门课",
         "我决定每天晚上十点之后不再看新内容",
     ]
     results = [agent.turn(text) for text in turns]
@@ -460,7 +460,7 @@ def main() -> int:
     check("记忆块解析得出来（自检依赖它，所以单独验一下）",
           _extract_echo_block(second_system) != "")
     check("第 1 轮说的话出现在第 2 轮的 prompt 里",
-          "小林" in second_system or "考研" in second_system,
+          "示例用户" in second_system or "考试" in second_system,
           "检索到的东西没进 prompt，说明检索或拼装那一步断了")
     check("记忆块里带了「多久以前」（近因信号要让人看得见）",
           "前" in second_system or "刚刚" in second_system)
@@ -509,18 +509,18 @@ def main() -> int:
     from agent import prompts as _prompts
 
     section_text = _prompts.build_memory_section([
-        {"type": "user_msg", "content": "我叫小林", "when_text": "10 分钟前"},
+        {"type": "user_msg", "content": "我叫示例用户", "when_text": "10 分钟前"},
         {"type": "assistant_msg", "content": "蹭饭的来了，有饭吗", "when_text": "9 分钟前"},
-        {"type": "summary", "content": "他考研压力大", "when_text": "昨天"},
+        {"type": "summary", "content": "他考试压力大", "when_text": "昨天"},
     ])
     check("★ 用户消息标成『用户之前说』",
-          "用户之前说：我叫小林" in section_text, section_text)
+          "用户之前说：我叫示例用户" in section_text, section_text)
     check("★★ 助手自己的消息标成『你（助手）之前说』",
           "你（助手）之前说：蹭饭的来了，有饭吗" in section_text, section_text)
     check("★★ 助手消息**不能**被标成用户说的",
           "用户之前说：蹭饭的来了" not in section_text, section_text)
     check("经验卡有其自己的来源标签（不是用户原话）",
-          "（经验卡）：他考研压力大" in section_text, section_text)
+          "（经验卡）：他考试压力大" in section_text, section_text)
     check("★★ 提示词明确要求区分『用户说』和『助手说』",
           "不要把" in section_text and "你自己" in section_text, section_text)
 
@@ -583,9 +583,9 @@ def main() -> int:
 
     # 直接单测 exclude_ids 这个参数本身
     check("exclude_ids 传空集合时等效于不排除",
-          len(retriever.retrieve("小林 考研", top_k=9, exclude_ids=set())) == store.count())
+          len(retriever.retrieve("示例用户 考试", top_k=9, exclude_ids=set())) == store.count())
     check("exclude_ids 能真的排除指定的 id",
-          len(retriever.retrieve("小林 考研", top_k=9,
+          len(retriever.retrieve("示例用户 考试", top_k=9,
                                  exclude_ids=[m["id"] for m in store.query_recent(9)])) == 0)
 
     # ------------------------------------------------------------ 6. 会话隔离
@@ -601,7 +601,7 @@ def main() -> int:
     check("会话 B 有 1 条", len(store.query_by_session("session-B", 99)) == 1)
     check("总数 4 条", store.count() == 4)
     check("会话 B 的检索能同时看到 A 的记忆（记忆层是跨会话共享的，§3.1）",
-          len(retriever.retrieve("小林 考研", top_k=9)) == 4)
+          len(retriever.retrieve("示例用户 考试", top_k=9)) == 4)
 
     # ------------------------------------------------------------ 7. 可复现与健壮性
     section("7. 可复现性与健壮性")

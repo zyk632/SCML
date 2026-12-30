@@ -108,8 +108,8 @@ def main() -> int:
                     thread_id=t_misc,
                     received_at=NOW + timedelta(minutes=30 + i))
 
-    # 支线：考研（2 条）
-    t_kaoyan = msgs.create_thread("c", title="考研", now=NOW)
+    # 支线：考试（2 条）
+    t_kaoyan = msgs.create_thread("c", title="考试", now=NOW)
     for i, text in enumerate(["我在复习数学", "线代还是不太会"]):
         noise_messages.append(text)
         msgs.ingest(chat_id="c", text=text, platform_message_id=f"k{i}",
@@ -133,7 +133,7 @@ def main() -> int:
     queries = [
         ("某公司那个申请到哪一步了", "问进展 —— 需要整条链"),
         ("我上次说的某公司计划怎么样了", "带指代 —— 需要整条链"),
-        ("数学好难", "只和考研有关，不该带出某公司"),
+        ("数学好难", "只和考试有关，不该带出某公司"),
     ]
 
     retriever = Retriever(log_store=logs, embedder=emb)

@@ -50,8 +50,8 @@ _failures: list[str] = []
 # 「一眼能看出对不对」用的对话脚本：故意设计成有前后依赖的几句话，
 # 这样"它记不记得"是能看出来的，而不是每句都独立无关。
 DEMO_TURNS = [
-    "我叫小林，正在准备考研",
-    "我数学最差，尤其是概率论",
+    "我叫示例用户，正在准备考试",
+    "我某科较弱，尤其是某门课",
     "我决定每天晚上十点之后不再看新内容",
 ]
 
@@ -244,12 +244,12 @@ def main() -> int:
           f"实际 {[h['content'] for h in recency_hits]}")
 
     # 4c. 真实库上的检索能排出一张次序（这就是"随积累而变化"的直接证据）
-    real_hits = retriever.retrieve("小林 考研 概率论", top_k=4)
+    real_hits = retriever.retrieve("示例用户 考试 某门课", top_k=4)
     check("在真实库上检索得到结果", len(real_hits) > 0)
     check("检索结果带分数与来源层",
           all({"score", "layer"} <= set(h) and h["layer"] == "log" for h in real_hits))
-    print("\n  真实库上的检索分数表（查询：'小林 考研 概率论'）：")
-    for line in retriever.score_table("小林 考研 概率论", top_k=4).splitlines():
+    print("\n  真实库上的检索分数表（查询：'示例用户 考试 某门课'）：")
+    for line in retriever.score_table("示例用户 考试 某门课", top_k=4).splitlines():
         print(f"  {line}")
 
     # ---------------------------------------------------------- 验收项 4b
@@ -269,10 +269,10 @@ def main() -> int:
     else:
         semantic_store = LogStore(TMP_DIR / "semantic.db")
         facts = [
-            ("我数学最差，尤其是概率论那一块", "f1"),
+            ("我某科较弱，尤其是某门课那一块", "f1"),
             ("今天中午吃了红烧肉", "f2"),
-            ("每天晚上十点以后我就不再看新内容了", "f3"),
-            ("考研初试在十二月底", "f4"),
+            ("晚上十点以后我通常不看新内容", "f3"),
+            ("某次考试在十二月底", "f4"),
         ]
         for text, tag in facts:
             semantic_store.add({"content": text, "type": "user_msg", "session_id": "sem",
@@ -282,9 +282,9 @@ def main() -> int:
 
         # 查询句与目标记忆**零词汇重合**，只有意思相近 —— 哈希向量必然找不对
         cases = [
-            ("概率统计这块我学得很吃力", "我数学最差，尤其是概率论那一块"),
-            ("我的作息是晚上十点就收工", "每天晚上十点以后我就不再看新内容了"),
-            ("考试是什么时候", "考研初试在十二月底"),
+            ("某门课这块我学得很吃力", "我某科较弱，尤其是某门课那一块"),
+            ("我通常晚上十点就休息", "晚上十点以后我通常不看新内容"),
+            ("考试是什么时候", "某次考试在十二月底"),
         ]
         hits = 0
         for query, expected in cases:

@@ -100,7 +100,7 @@ def main() -> int:
     from service.tenants import tenant_name
 
     registry = UserRegistry()
-    row = registry.ensure("c2c:page", alias="小林")
+    row = registry.ensure("c2c:page", alias="示例用户")
     owner = f"U{int(row['user_no']):03d}"
     # ⚠️ 每个用户一个租户库（不是共享一个库）：规则必须写进**这个 chat 的**库，
     #    否则概览读的是他的库、测试写的是 default 库，两边对不上（第一次就踩了）。

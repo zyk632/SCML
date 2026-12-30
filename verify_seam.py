@@ -562,7 +562,7 @@ def main() -> int:
     condensed = mind.condensed_store
 
     # L0 有一条**与查询强对齐**的原话
-    weak_query = "我昨天在图书馆复习概率论的时候发现条件概率总是搞混"
+    weak_query = "我昨天在图书馆复习某门课的时候发现条件概率总是搞混"
     log_id = stream.write(weak_query, "user_msg", session_id="seam-s4", domain="study")
     # L2 只有一条**与查询完全不对齐**的结论 → 分数必然跌破下钻阈值
     condensed.add(
@@ -582,7 +582,7 @@ def main() -> int:
           result.metrics.get("drilldown") is True,
           f"实际 {result.metrics.get('drilldown')!r}")
     check("★ L0 原话真的进了 prompt（回溯生效，不是只标了个 flag）",
-          "图书馆复习概率论" in mem_block)
+          "图书馆复习某门课" in mem_block)
     check("★ 下钻后不再返回 L2 的结论（下钻是**换来源**，不是'再补几条'）",
           "火候比调料更重要" not in mem_block,
           "规格：下钻是把答案来源换成原话；两套一起给会把上下文撑爆")

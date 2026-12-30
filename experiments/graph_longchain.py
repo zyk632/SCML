@@ -60,7 +60,7 @@ CHAIN = [
 
 # 噪音（别的线）
 NOISE = {
-    "考研": ["我在复习数学", "线代还是不太会", "今天做了两套卷子"],
+    "考试": ["我在复习数学", "线代还是不太会", "今天做了两套卷子"],
     "生活": ["中午吃了红烧肉", "外面下雨了", "室友打游戏到半夜",
              "打了三把排位全输了", "网购的鞋到了", "图书馆没座位"],
 }
@@ -90,8 +90,8 @@ def main() -> int:
         msgs.ingest(chat_id="c", text=text, platform_message_id=f"c{i}",
                     thread_id=t_chain, received_at=NOW + timedelta(hours=i))
 
-    t_kaoyan = msgs.create_thread("c", title="考研", now=NOW)
-    for i, text in enumerate(NOISE["考研"]):
+    t_kaoyan = msgs.create_thread("c", title="考试", now=NOW)
+    for i, text in enumerate(NOISE["考试"]):
         msgs.ingest(chat_id="c", text=text, platform_message_id=f"k{i}",
                     thread_id=t_kaoyan, received_at=NOW + timedelta(minutes=10 + i))
 
@@ -106,7 +106,7 @@ def main() -> int:
     for i, text in enumerate(CHAIN):
         stream.write(text, "user_msg", session_id="s",
                      timestamp=(NOW + timedelta(hours=i)).isoformat(timespec="milliseconds"))
-    for i, text in enumerate(NOISE["考研"]):
+    for i, text in enumerate(NOISE["考试"]):
         stream.write(text, "user_msg", session_id="s",
                      timestamp=(NOW + timedelta(minutes=10 + i)).isoformat(timespec="milliseconds"))
     for i, text in enumerate(NOISE["生活"]):

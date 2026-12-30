@@ -550,7 +550,7 @@ def main() -> int:
 
     store = MessageStore(_db("basic"))
     chat = "chat-a"
-    r1 = store.ingest(chat_id=chat, text="我在复习概率论", platform_message_id="p1",
+    r1 = store.ingest(chat_id=chat, text="我在复习某门课", platform_message_id="p1",
                       received_at=base)
     check("第一条 → 开新轮次", r1["action"] == INGEST_NEW_TURN, str(r1["action"]))
     check("轮次状态是 aggregating（**还没交给模型**）",
@@ -569,7 +569,7 @@ def main() -> int:
           store.get_turn(r1["turn_id"])["status"] == TURN_AGGREGATING)
     check("★ 原始三条都可回溯（反例 2）",
           [m["text_raw"] for m in store.messages_of_turn(r1["turn_id"])]
-          == ["我在复习概率论", "特别是贝叶斯公式那块", "老是搞混"],
+          == ["我在复习某门课", "特别是贝叶斯公式那块", "老是搞混"],
           str([m["text_raw"] for m in store.messages_of_turn(r1["turn_id"])]))
 
     # 静默窗口没到 → 不关
@@ -584,19 +584,19 @@ def main() -> int:
 
     composite = store.close_turn(r1["turn_id"], now=base + timedelta(seconds=5))
     check("★ 关闭时得到**一个完整意图**（三条拼一起）",
-          "概率论" in composite and "贝叶斯" in composite and "搞混" in composite,
+          "某门课" in composite and "贝叶斯" in composite and "搞混" in composite,
           repr(composite[:60]))
     check("★ 关闭后状态转 generating（已交给模型）",
           store.get_turn(r1["turn_id"])["status"] == TURN_GENERATING)
     check("★★ 关闭**没有改掉原文**（composite 是另一份，不是覆盖）",
           [m["text_raw"] for m in store.messages_of_turn(r1["turn_id"])]
-          == ["我在复习概率论", "特别是贝叶斯公式那块", "老是搞混"],
+          == ["我在复习某门课", "特别是贝叶斯公式那块", "老是搞混"],
           "原文被覆盖了 —— 那就变成「合并 L0」了")
 
     # ============================================================ 反例 3
     section("反例 3：同一 platform message 重放 → 不触发第二轮")
 
-    dup = store.ingest(chat_id=chat, text="我在复习概率论", platform_message_id="p1",
+    dup = store.ingest(chat_id=chat, text="我在复习某门课", platform_message_id="p1",
                        received_at=base + timedelta(seconds=6))
     check("★★ 重放被识别为 duplicate", dup["action"] == INGEST_DUPLICATE,
           str(dup["action"]))
@@ -762,7 +762,7 @@ def main() -> int:
 
     # ---- 建线
     t_yushu = store4.create_thread(c4, title="某公司申请", entities=["某公司"])
-    t_kaoyan = store4.create_thread(c4, title="考研", entities=["考研"])
+    t_kaoyan = store4.create_thread(c4, title="考试", entities=["考试"])
     check("★ 建了两条线", len(store4.list_threads(c4)) == 2,
           f"实际 {[t['title'] for t in store4.list_threads(c4)]}")
     check("线里带实体", store4.get_thread(t_yushu)["entities"] == ["某公司"],
@@ -1042,7 +1042,7 @@ def main() -> int:
     for i, text in enumerate(CHAIN):
         store7.ingest(chat_id="c7", text=text, platform_message_id=f"e{i}",
                       thread_id=t7)
-    k7 = store7.create_thread("c7", title="考研", entities=["考研"])
+    k7 = store7.create_thread("c7", title="考试", entities=["考试"])
     store7.ingest(chat_id="c7", text="我在复习数学", platform_message_id="ek0",
                   thread_id=k7)
     store7.set_active_thread("c7", t7)
