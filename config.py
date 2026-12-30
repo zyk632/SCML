@@ -1,5 +1,11 @@
 """配置中心。
 
+配置写在哪（给第一次 clone 的人）：
+    · 用户要填的值 → `.env`（照 `.env.example` 复制；优先级：环境变量 > .env > 本文件默认值）
+    · 用户画像 / 常驻规则这类**运行时数据不在本文件**：写 ProfileStore / LogStore（管理 API：
+      profile.set / rule.add；详见 docs/00_配置与数据写在哪.md）
+    · 人格文件在 personas/<名字>.md，不是改这里的代码
+
 规格来源（真值源，不重新设计）：
     sleep-memory-agent/内部/ARCHITECTURE.md §8 配置表 / §8.1 功能开关清单
 

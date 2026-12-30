@@ -96,7 +96,9 @@ python main.py --backend mock -m "你好"    # 用 mock 后端跑一轮
 
 可选的管理 API 保留（FastAPI）：`python -m api.server --no-browser`，接口文档在 `http://127.0.0.1:8790/docs`。
 **Web 前端已移出公开仓库**（`web/` 不在本快照中）；核心记忆、会话、情绪策略与命令行均可用。
-完整说明见 [docs/00_开始读这里.md](docs/00_开始读这里.md)。
+**配置 / API Key / 画像 / 人格写在哪**：[docs/00_配置与数据写在哪.md](docs/00_配置与数据写在哪.md)
+
+完整文档导航见 [docs/00_开始读这里.md](docs/00_开始读这里.md)。
 
 ## 仓库结构
 

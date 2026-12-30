@@ -1,5 +1,9 @@
 """LLM API Key 管理（2026-10-28）。
 
+**写在哪**：最简 → `.env` 的 `LLM_API_KEY`；运行时多 Key → 本表（管理 API
+`llm.key.add` / `llm.key.switch` / `llm.key.remove`）。完整说明见
+`docs/00_配置与数据写在哪.md`。
+
 ## 为什么需要
 原来只有一个 `config.LLM_API_KEY`，写在 `.env` 里。换 Key 要改文件、重启，
 而且页面看不到当前用的是哪个。这里加一个**本地密钥登记表**：

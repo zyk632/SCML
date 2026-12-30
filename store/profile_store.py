@@ -1,5 +1,9 @@
 """用户画像（profile）：关于这个人的**事实**，一处真值、可继承、可锁定。
 
+**写在哪**：运行时写本表用 `ProfileStore.set(...)`（或管理 API `profile.set` → service/ops.py）；
+冷启动素材是 `docs/参考/用户画像_原子句.md` / 用户习惯手册.md（不会自动导入）。
+完整说明见 `docs/00_配置与数据写在哪.md`。
+
 ## 和常驻规则（`standing_rule`）的区别
 
 | | 规则 | 画像 |
